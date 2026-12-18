@@ -287,16 +287,15 @@ function dist(a,b){var R=6371,k=Math.PI/180,dl=(b.lat-a.lat)*k,dn=(b.lon-a.lon)*
 function fmtD(km){return /^en-US/.test(navigator.language)?(km*0.621371).toFixed(1)+' mi':km.toFixed(1)+' km'}
 function startLoc(){
  if(!navigator.geolocation){S.locErr='Location is not supported here.';render();return}
- S.locErr='';if(watchId!=null)return;
- try{watchId=navigator.geolocation.watchPosition(function(p){S.pos={lat:p.coords.latitude,lon:p.coords.longitude,acc:p.coords.accuracy};S.locErr='';var n=Date.now();
-  if(S.tab==='stores'&&!S.nbBusy&&n-lastDraw>4000&&(!S.dp||dist(S.dp,S.pos)>0.03)){lastDraw=n;S.dp=S.pos;render()}},
-  function(e){watchId=null;S.pos=null;S.locErr=e&&e.code===1?'Location was blocked. Inside the chat view the browser often blocks it. Try opening the artifact in your browser, or allow location for your browser in device settings. You can also search by ZIP or city below.':'Could not get your location.';if(S.tab==='stores'||S.tab==='sedit')render()},{enableHighAccuracy:true,maximumAge:10000,timeout:20000})}
- catch(e){S.locErr='Location is not available here.';render()}}
+ S.locErr='';if(S.locBusy)return;S.locBusy=true;render();
+ try{navigator.geolocation.getCurrentPosition(function(p){S.pos={lat:p.coords.latitude,lon:p.coords.longitude,acc:p.coords.accuracy};S.locErr='';S.locBusy=false;S.dp=S.pos;render()},
+  function(e){S.locBusy=false;S.pos=null;S.locErr=e&&e.code===1?'Location permission was blocked. You can still search by ZIP code or city.':'Could not get your location. You can still search by ZIP code or city.';render()},{enableHighAccuracy:false,maximumAge:300000,timeout:15000})}
+ catch(e){S.locBusy=false;S.locErr='Location is not available here.';render()}}
 async function findNearby(){
  S.nbBusy=true;S.nb=[];S.nbErr='';render();
  try{if(!sample){sample=await claude.use('sample');if(!sample)throw new Error('Search is not available in this view.')}
   var lim=await sample.limits();if(!lim||!lim.webSearch)throw new Error('Web search is not available in this view.');
-  var d=await sample.json('The user is '+(S.pos?'at about latitude '+S.pos.lat.toFixed(3)+', longitude '+S.pos.lon.toFixed(3):'near '+(S.place||'the area named in the search'))+'. Use web search to find the closest '+(S.sq?'locations of "'+S.sq+'"':'Walmart stores and other common stores (grocery, pharmacy, convenience, home improvement)')+' within about 5 miles. Reply with ONLY a JSON object, no markdown: {"stores":[{"name":string,"address":string,"city":string|null,"state":string|null,"zip_code":string|null,"phone":string|null,"category":one of '+JSON.stringify(Object.keys(TAX))+' or "Other","distance":string|null,"hours_today":string|null,"latitude":number|null,"longitude":number|null}]}. At most 8, nearest first. Only include real stores with an address you found. Never guess.',{webSearch:true,cache:false});
+  var d=await sample.json('The user is '+(S.pos?'at about latitude '+S.pos.lat.toFixed(2)+', longitude '+S.pos.lon.toFixed(2):'near '+(S.place||'the area named in the search'))+'. Use web search to find the closest '+(S.sq?'locations of "'+S.sq+'"':'Walmart stores and other common stores (grocery, pharmacy, convenience, home improvement)')+' within about 5 miles. Reply with ONLY a JSON object, no markdown: {"stores":[{"name":string,"address":string,"city":string|null,"state":string|null,"zip_code":string|null,"phone":string|null,"category":one of '+JSON.stringify(Object.keys(TAX))+' or "Other","distance":string|null,"hours_today":string|null,"latitude":number|null,"longitude":number|null}]}. At most 8, nearest first. Only include real stores with an address you found. Never guess.',{webSearch:true,cache:false});
   S.nb=(Array.isArray(d.stores)?d.stores:[]).filter(function(x){return x&&x.name&&x.address}).slice(0,8)}
  catch(e){S.nbErr=(e&&e.code==='not_granted')?'Permission was declined.':(e&&e.message)||'Search failed.'}
  S.nbBusy=false;render()}
@@ -316,7 +315,7 @@ function mapView(){
  var ctr=S.pos?{lat:S.pos.lat,lon:S.pos.lon}:pts.length?{lat:pts.reduce(function(a,p){return a+p.lat},0)/pts.length,lon:pts.reduce(function(a,p){return a+p.lon},0)/pts.length}:null;
  var q=S.pos?'walmart near me':'walmart near '+(S.place||'me');
  w.appendChild(h('a',{href:'https://www.google.com/maps/search/'+encodeURIComponent(q),target:'_blank',rel:'noopener',style:'color:var(--accent);font-size:14px'},['Search Walmart and stores in Maps ↗']));
- if(!ctr){w.appendChild(h('div',{class:'muted',style:'margin-top:8px'},['The map appears once a store has a location. Turn on live location, or tap Use my current location inside a store.']));return w}
+ if(!ctr){w.appendChild(h('div',{class:'muted',style:'margin-top:8px'},['The map appears once a store has a location. Share your location once, or tap Use my current location while at the store.']));return w}
  var k=Math.PI/180,kx=111.32*Math.cos(ctr.lat*k),ky=110.57;
  pts.forEach(function(p){p.dx=(p.lon-ctr.lon)*kx;p.dy=(p.lat-ctr.lat)*ky;p.d=Math.hypot(p.dx,p.dy)});
  pts=pts.filter(function(p){return p.d<=50});var R=Math.max(0.5,pts.reduce(function(a,p){return Math.max(a,p.d)},0))*1.15,sc=140/R;
@@ -373,11 +372,11 @@ function nbList(c){
 function nearbyCard(){
  var c=h('div',{class:'card'},[h('strong',{},['Nearby'])]);
  if(S.locErr)c.appendChild(h('div',{class:'err'},[S.locErr]));
- if(!S.pos){c.appendChild(h('div',{class:'muted',style:'margin:6px 0 10px'},['Turn on live location to see your saved stores nearby and to find Walmart and other stores around you.']));c.appendChild(h('button',{class:'btn',onclick:startLoc},['Use my location']));
+ if(!S.pos){c.appendChild(h('div',{class:'muted',style:'margin:6px 0 10px'},['Share your location once to see saved stores nearby and search for stores around you. The app will not continuously track you.']));c.appendChild(h('button',{class:'btn',onclick:startLoc},['Use my location']));
  var pi=h('input',{placeholder:'Or enter a ZIP code or city',value:S.place||'',style:'margin-top:12px'});pi.oninput=function(){S.place=pi.value.trim()};c.appendChild(pi);
  c.appendChild(h('button',{class:'btn sec',style:'margin-top:8px',onclick:function(){if(S.place&&!S.nbBusy){S.sq='';findNearby()}}},['Find Walmart and other stores here']));
  nbList(c);c.appendChild(mapView());return c}
- c.appendChild(h('div',{class:'muted',style:'margin-top:4px'},['Live location on · accurate to about '+Math.round(S.pos.acc)+' m']));
+ c.appendChild(h('div',{class:'muted',style:'margin-top:4px'},['One-time location · reported accuracy about '+Math.round(S.pos.acc)+' m']));
  var near=stores.filter(function(s){return s.latitude||s.longitude}).map(function(s){return {s:s,d:dist(S.pos,{lat:s.latitude,lon:s.longitude})}}).filter(function(o){return o.d<=25}).sort(function(a,b){return a.d-b.d}).slice(0,6);
  if(near[0]&&near[0].d<0.15)c.appendChild(h('div',{style:'margin-top:10px;font-weight:600'},['📍 You are at '+near[0].s.name+'. Scan your receipt after checkout.']));
  near.forEach(function(o){c.appendChild(h('div',{class:'split',style:'margin-top:8px'},[h('span',{},[o.s.name]),h('span',{class:'n'},[fmtD(o.d)])]))});
@@ -389,7 +388,7 @@ function nearbyCard(){
   h('button',{class:'btn sec sm',disabled:o.added?'disabled':null,onclick:function(){addNearby(o)}},[o.added?'Added':'Add'])]);c.appendChild(row)});
  if(S.nb&&S.nb.length)c.appendChild(h('div',{class:'muted',style:'margin-top:10px'},['Found through web search, so check addresses and hours before you go.']));
  c.appendChild(mapView());
- c.appendChild(h('div',{class:'muted',style:'margin-top:10px;font-size:12px'},['Your position, rounded to about 100 m, is sent to Claude only when you tap Find.']));
+ c.appendChild(h('div',{class:'muted',style:'margin-top:10px;font-size:12px'},['A coarsened location (about 1 km) is sent only when you tap Find. The app does not continuously track you.']));
  return c}
 function storesView(){
  var b=h('div');b.appendChild(h('h1',{},['Stores']));b.appendChild(searchCard());b.appendChild(nearbyCard());
@@ -397,7 +396,7 @@ function storesView(){
  if(!stores.length)c.appendChild(h('div',{class:'muted'},['Stores are added automatically when you save a receipt, using the address and phone it reads. You can also add one yourself.']));
  stores.map(function(s){var rs=store.filter(function(r){return r.store_id===s.store_id});return {s:s,n:rs.length,t:rs.reduce(function(a,r){return a+(Number(r.total)||0)},0),c:rs[0]&&rs[0].currency}}).sort(function(x,y){return y.t-x.t}).forEach(function(o){
   c.appendChild(h('div',{class:'hist',onclick:function(){S.sd=JSON.parse(JSON.stringify(o.s));S.confirmDel=null;S.tab='sedit';render()}},
-   [h('div',{},[h('div',{},[o.s.name||'Unnamed']),h('div',{class:'muted'},[[o.s.subcategory||o.s.category,o.s.city].filter(Boolean).join(' · ')||'No details yet'])]),
+   [h('div',{},[h('div',{},[o.s.name||'Unnamed',' ',mapLink(o.s)]),h('div',{class:'muted'},[[o.s.subcategory||o.s.category,o.s.city].filter(Boolean).join(' · ')||'No details yet'])]),
     h('div',{class:'n'},[money(o.t,o.c),h('div',{class:'muted'},[o.n+' receipts'])])]))});
  b.appendChild(c);
  b.appendChild(h('div',{class:'row'},[h('button',{class:'btn',onclick:function(){S.sd=blankStore();S.sd._new=1;S.tab='sedit';render()}},['Add store']),h('button',{class:'btn sec',onclick:function(){saveFile('stores.json',JSON.stringify(stores,null,2))}},['Export JSON'])]));
@@ -407,9 +406,10 @@ async function lookupStore(s){
  try{if(!sample){sample=await claude.use('sample');if(!sample)throw new Error('Lookup is not available in this view.')}
   var lim=await sample.limits();if(!lim||!lim.webSearch)throw new Error('Web search is not available in this view.');
   var q=[s.name,s.address,s.city,s.state,s.zip_code].filter(Boolean).join(', ');
-  var d=await sample.json('Search the web for this store and reply with ONLY a JSON object, no markdown: {"address":string|null,"city":string|null,"state":string|null,"zip_code":string|null,"phone":string|null,"website":string|null,"opening_hours":{"Mon":"9am-5pm"}|null,"price_level":"$"|"$$"|"$$$"|"$$$$"|null,"products":[string],"services":[string],"delivery_available":boolean|null,"pickup_available":boolean|null,"online_ordering":boolean|null,"source_urls":[string]}. Use only facts from official or reputable pages. Use null when unsure and never guess. Store: '+q,{webSearch:true,cache:false});
+  var d=await sample.json('Search the web for this store and reply with ONLY a JSON object, no markdown: {"address":string|null,"city":string|null,"state":string|null,"zip_code":string|null,"phone":string|null,"website":string|null,"latitude":number|null,"longitude":number|null,"opening_hours":{"Mon":"9am-5pm"}|null,"price_level":"$"|"$"|"$$"|"$$"|null,"products":[string],"services":[string],"delivery_available":boolean|null,"pickup_available":boolean|null,"online_ordering":boolean|null,"source_urls":[string]}. Use only facts from official or reputable pages. Use null when unsure and never guess. Store: '+q,{webSearch:true,cache:false});
   var n=0;['address','city','state','zip_code','phone'].forEach(function(f){if(!s[f]&&d[f]){s[f]=String(d[f]);n++}});
   if(!s.website&&typeof d.website==='string'&&/^https:\/\//.test(d.website)){s.website=d.website;n++}
+  if(!(typeof s.latitude==='number'&&typeof s.longitude==='number')&&typeof d.latitude==='number'&&typeof d.longitude==='number'&&Number.isFinite(d.latitude)&&Number.isFinite(d.longitude)&&Math.abs(d.latitude)<=90&&Math.abs(d.longitude)<=180){s.latitude=d.latitude;s.longitude=d.longitude;n++}
   if(!Object.keys(s.opening_hours||{}).length&&d.opening_hours&&typeof d.opening_hours==='object'){var o={};Object.keys(d.opening_hours).forEach(function(k){o[String(k)]=String(d.opening_hours[k])});if(Object.keys(o).length){s.opening_hours=o;n++}}
   if(!s.price_level&&['$','$$','$$$','$$$$'].indexOf(d.price_level)>-1){s.price_level=d.price_level;n++}
   ['products','services'].forEach(function(k){(Array.isArray(d[k])?d[k]:[]).forEach(function(x){x=String(x);if(s[k].indexOf(x)<0){s[k].push(x);n++}})});
@@ -442,7 +442,7 @@ function storeEdit(){
  b.appendChild(c);
  var lc=h('div',{class:'card'});
  if(S.lk)lc.appendChild(h('div',{},[h('span',{class:'spin'}),'Searching the web…']));
- else{lc.appendChild(h('button',{class:'btn sec',onclick:function(){lookupStore(s)}},['Look up hours and details online']));lc.appendChild(h('div',{class:'muted',style:'margin-top:8px'},['Searches the web for this store and fills in blank fields only.']))}
+ else{lc.appendChild(h('button',{class:'btn sec',onclick:function(){lookupStore(s)}},['Look up hours and details online']));lc.appendChild(h('div',{class:'muted',style:'margin-top:8px'},['Searches the web for this store and fills in blank details, including map coordinates when reliable coordinates are found.']))}
  if(S.lkMsg)lc.appendChild(h('div',{style:'margin-top:8px'},[S.lkMsg]));
  (S.lkSrc||[]).forEach(function(u){lc.appendChild(h('div',{class:'muted',style:'margin-top:4px;word-break:break-all'},[h('a',{href:u,target:'_blank',rel:'noopener',style:'color:var(--accent)'},[u])]))});
  b.appendChild(lc);
