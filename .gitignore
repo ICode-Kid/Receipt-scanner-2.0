@@ -1,0 +1,6 @@
+node_modules/
+dist/
+src/wasm/
+rust-core/target/
+.DS_Store
+*.log
