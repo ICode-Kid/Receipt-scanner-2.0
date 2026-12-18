@@ -1,0 +1,476 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Receipt Scanner</title>
+<meta name="claude:search" content="A receipt scanner and expense tracker. Photograph a receipt to extract merchant, date, items, tax and total, edit the details, browse and search saved receipts, see monthly spending by category and merchant, and back up or export to CSV. Looks like an expense tracking app.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+--bg:#f6f5f1;--card:#fff;--text:#1c1c1a;--muted:#6f6e68;--line:#e4e2da;--accent:#1d6b4f;--on:#fff;--err:#b3261e}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#161614;--card:#211f1d;--text:#efede6;--muted:#9b9890;--line:#34312d;--accent:#4fb88f;--on:#0d1f18;--err:#f2b8b5}}
+:root[data-theme="dark"]{--bg:#161614;--card:#211f1d;--text:#efede6;--muted:#9b9890;--line:#34312d;--accent:#4fb88f;--on:#0d1f18;--err:#f2b8b5}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font:16px/1.45 -apple-system,system-ui,"Segoe UI",Roboto,sans-serif}
+main{max-width:600px;margin:0 auto;padding:18px 16px 110px}
+h1{font-size:24px;margin:0 0 14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
+.btn{display:block;width:100%;padding:13px;border-radius:12px;border:0;background:var(--accent);color:var(--on);font:600 16px inherit;font-family:inherit;text-align:center;cursor:pointer}
+.btn.sec{background:transparent;color:var(--text);border:1px solid var(--line);font-weight:500}
+.btn.del{background:transparent;color:var(--err);border:1px solid var(--line)}
+.btn.sm{padding:8px 10px;font-size:14px;width:auto;display:inline-block}
+.row{display:flex;gap:8px;margin-top:10px}.row>*{flex:1}
+input[type=file]{display:none}
+input,select{width:100%;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--text);font:inherit;min-width:0}
+label.f{display:block;font-size:12px;color:var(--muted);margin:10px 0 3px}
+.muted{color:var(--muted);font-size:14px}.err{color:var(--err);font-size:14px;margin:8px 0}
+.big{font-size:30px;font-weight:700}
+.hist{display:flex;justify-content:space-between;gap:10px;padding:11px 0;border-bottom:1px solid var(--line);cursor:pointer}
+.hist:last-child{border-bottom:0}.n{text-align:right;white-space:nowrap;font-weight:600}
+.item{display:flex;gap:6px;margin-bottom:6px}.item .nm{flex:3}.item .pr{flex:1.2}.item button{flex:0 0 38px;border:1px solid var(--line);background:transparent;color:var(--err);border-radius:10px;font-size:18px}
+.bar{height:8px;border-radius:4px;background:var(--line);margin:4px 0 12px;overflow:hidden}.bar>i{display:block;height:100%;background:var(--accent)}
+.split{display:flex;justify-content:space-between;gap:8px}
+img.prev{width:100%;max-height:220px;object-fit:contain;border-radius:10px;background:var(--bg);margin-bottom:6px}
+nav{position:fixed;left:0;right:0;bottom:0;display:flex;background:var(--card);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom,0px);z-index:5}
+nav button{flex:1;padding:12px 4px;border:0;background:none;color:var(--muted);font:600 13px inherit;font-family:inherit;cursor:pointer}
+nav button.on{color:var(--accent)}nav span{display:block;font-size:20px}
+.spin{display:inline-block;width:14px;height:14px;border:2px solid var(--line);border-top-color:var(--accent);border-radius:50%;animation:s .8s linear infinite;vertical-align:-2px;margin-right:8px}
+@keyframes s{to{transform:rotate(360deg)}}
+@keyframes up{from{opacity:0;transform:translateY(16px) scale(.98)}to{opacity:1;transform:none}}
+.pg>*{animation:up .6s cubic-bezier(.2,.8,.2,1) both}
+.pg>*:nth-child(2){animation-delay:.07s}.pg>*:nth-child(3){animation-delay:.14s}.pg>*:nth-child(4){animation-delay:.21s}.pg>*:nth-child(5){animation-delay:.28s}.pg>*:nth-child(6){animation-delay:.35s}.pg>*:nth-child(7){animation-delay:.42s}
+.hero{position:relative;overflow:hidden;border:0;color:#fff;padding:20px;background:linear-gradient(135deg,#1d6b4f,#2f9e7a,#1b5a8f,#5b3fa8,#1d6b4f);background-size:400% 400%;animation:flow 14s ease infinite}
+@keyframes flow{50%{background-position:100% 50%}}
+.hero::before,.hero::after{content:"";position:absolute;border-radius:50%;background:rgba(255,255,255,.14);animation:float 8s ease-in-out infinite}
+.hero::before{width:220px;height:220px;right:-70px;top:-90px}.hero::after{width:140px;height:140px;left:-40px;bottom:-60px;animation-delay:-3s}
+@keyframes float{50%{transform:translate(-16px,18px) scale(1.1)}}
+.hero>*{position:relative;z-index:1}
+.hero .big{color:#fff;font-size:40px;letter-spacing:-1px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}
+.tile{display:flex;flex-direction:column;gap:8px;align-items:flex-start;padding:16px;border-radius:18px;background:var(--card);border:1px solid var(--line);color:var(--text);font-weight:600;cursor:pointer;text-decoration:none;transition:transform .18s,box-shadow .18s}
+.tile:hover{box-shadow:0 8px 22px rgba(0,0,0,.12);transform:translateY(-2px)}.tile:active,.btn:active,.hist:active{transform:scale(.97)}
+.tile.pri{background:var(--accent);color:var(--on);border:0}
+.tile .ic{font-size:28px;display:inline-block;animation:bob 3s ease-in-out infinite}
+@keyframes bob{50%{transform:translateY(-4px) rotate(-6deg)}}
+.chips{display:flex;gap:10px;overflow-x:auto;margin-bottom:12px;padding-bottom:2px}
+.chip{flex:1 0 118px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px}
+.chip b{display:block;font-size:20px;margin-top:2px}
+.ring circle{transition:stroke-dashoffset 1.3s cubic-bezier(.2,.8,.2,1)}
+.bar>i{transition:width 1.1s cubic-bezier(.2,.8,.2,1)}
+nav button{position:relative;transition:color .2s}
+nav button.on::before{content:"";position:absolute;top:0;left:28%;right:28%;height:3px;border-radius:0 0 4px 4px;background:var(--accent)}
+nav button.on span{animation:pop .45s}
+@keyframes pop{40%{transform:scale(1.4) translateY(-2px)}}
+.fab{position:fixed;right:16px;bottom:calc(74px + env(safe-area-inset-bottom,0px));width:58px;height:58px;border-radius:50%;background:var(--accent);color:var(--on);font-size:26px;align-items:center;justify-content:center;box-shadow:0 8px 24px rgba(0,0,0,.3);z-index:6;cursor:pointer;animation:pulse 2.8s infinite;transition:transform .15s}
+.fab:active{transform:scale(.9)}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(47,158,122,.55),0 8px 24px rgba(0,0,0,.3)}70%,100%{box-shadow:0 0 0 18px rgba(47,158,122,0),0 8px 24px rgba(0,0,0,.3)}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<main id="app"></main>
+<nav id="nav"></nav>
+<label id="fab" class="fab" for="cam" aria-label="Scan a receipt" style="display:none">📷</label>
+<input id="cam" type="file" accept="image/*" capture="environment">
+<input id="pick" type="file" accept="image/*">
+<input id="imp" type="file" accept="application/json,.json">
+<script>
+(function(){
+var KEY='receipts-v1',TAX={
+'Grocery Stores':['Supermarkets','Grocery Stores','Organic Grocery Stores','International Grocery Stores','Asian Markets','Indian Grocery Stores','Mexican Grocery Stores','Butcher Shops','Fish Markets','Produce Markets','Farmers Markets','Wholesale Grocery Stores','Bulk Food Stores','Health Food Stores'],
+'Convenience Stores':['Convenience Stores','Gas Station Stores','Mini Marts','Corner Stores','24 Hour Stores','Travel Stops','Truck Stops','Campus Stores','Vending Machines','Airport Convenience Stores'],
+'Restaurants':['Fast Food','Fast Casual','Fine Dining','Casual Dining','Buffet Restaurants','Family Restaurants','Food Trucks','Pizza Restaurants','Burger Restaurants','Chicken Restaurants','Seafood Restaurants','Steakhouses','BBQ Restaurants','Sandwich Shops','Sushi Restaurants','Ramen Restaurants','Indian Restaurants','Chinese Restaurants','Mexican Restaurants','Italian Restaurants','Thai Restaurants','Korean Restaurants','Japanese Restaurants','Mediterranean Restaurants','Vietnamese Restaurants','Greek Restaurants','Breakfast Restaurants','Brunch Restaurants','Vegan Restaurants','Vegetarian Restaurants','Salad Restaurants','Hot Pot Restaurants'],
+'Dessert and Drinks':['Ice Cream Shops','Frozen Yogurt Shops','Bakeries','Cake Shops','Donut Shops','Cookie Shops','Chocolate Shops','Candy Stores','Bubble Tea Shops','Coffee Shops','Tea Shops','Smoothie Shops','Juice Bars','Dessert Cafes','Milkshake Shops'],
+'Clothing and Fashion':['Clothing Stores','Shoe Stores','Sneaker Stores','Luxury Fashion Stores','Streetwear Stores','Sportswear Stores','Kids Clothing Stores','Baby Clothing Stores','Uniform Stores','Thrift Stores','Vintage Clothing Stores','Department Stores','Accessories Stores','Handbag Stores','Jewelry Stores','Watch Stores','Hat Stores','Formalwear Stores'],
+'Electronics and Technology':['Electronics Stores','Computer Stores','Phone Stores','Tablet Stores','Gaming Stores','Camera Stores','TV Stores','Audio Stores','Computer Parts Stores','Smart Home Stores','Repair Shops','Office Technology Stores'],
+'Home and Furniture':['Furniture Stores','Mattress Stores','Home Decor Stores','Lighting Stores','Kitchen Supply Stores','Appliance Stores','Bedding Stores','Bathroom Supply Stores','Carpet Stores','Flooring Stores','Curtain Stores','Home Improvement Stores','Hardware Stores','Paint Stores','Lumber Yards','Garden Centers'],
+'Health and Personal Care':['Pharmacies','Drugstores','Medical Supply Stores','Optical Stores','Eyeglasses Stores','Hearing Aid Stores','Skincare Stores','Beauty Supply Stores','Cosmetics Stores','Haircare Stores','Personal Care Stores','Dental Supply Stores'],
+'Sports and Outdoors':['Sporting Goods Stores','Fitness Equipment Stores','Camping Stores','Hiking Stores','Fishing Stores','Hunting Supply Stores','Bicycle Stores','Golf Stores','Swimwear Stores','Outdoor Gear Stores','Team Sports Stores','Skate Shops'],
+'Automotive':['Auto Parts Stores','Tire Stores','Car Dealerships','Motorcycle Dealerships','Car Accessory Stores','Car Audio Stores','Auto Supply Stores','Car Washes','Automotive Repair Shops','Battery Stores','Auto Glass Shops'],
+'Entertainment and Hobbies':['Toy Stores','Game Stores','Video Game Stores','Board Game Stores','Comic Book Stores','Bookstores','Music Stores','Record Stores','Art Supply Stores','Craft Stores','Hobby Shops','Collectibles Stores','Trading Card Stores','Party Supply Stores','Musical Instrument Stores'],
+'Pets and Animals':['Pet Stores','Pet Food Stores','Aquarium Stores','Fish Stores','Bird Supply Stores','Reptile Stores','Equestrian Supply Stores','Pet Accessory Stores'],
+'Office and Education':['Office Supply Stores','Stationery Stores','School Supply Stores','Bookstores','Printing Shops','Art Supply Stores','Educational Supply Stores','Computer Supply Stores'],
+'Specialty Stores':['Florists','Gift Shops','Souvenir Shops','Antique Stores','Pawn Shops','Thrift Shops','Fabric Stores','Sewing Supply Stores','Religious Goods Stores','Tobacco Retailers','Outdoor Markets','Import Stores','Discount Stores','Dollar Stores'],
+'Shopping Centers':['Shopping Malls','Outlet Malls','Shopping Plazas','Strip Malls','Retail Centers','Wholesale Clubs','Superstores','Department Store Centers']},
+CATS=Object.keys(TAX).concat('Other');
+var store=[];try{store=JSON.parse(localStorage.getItem(KEY)||'[]')}catch(e){}
+var OLD={Groceries:'Grocery Stores',Dining:'Restaurants',Transport:'Automotive',Shopping:'Specialty Stores',Health:'Health and Personal Care',Entertainment:'Entertainment and Hobbies',Utilities:'Other'};
+store.forEach(function(r){if(OLD[r.category])r.category=OLD[r.category]});
+var S={tab:'home',draft:null,isNew:false,month:new Date().toISOString().slice(0,7),q:'',cat:'',busy:false,msg:''};
+var sample=null,dl=null,app=document.getElementById('app');
+function persist(){try{localStorage.setItem(KEY,JSON.stringify(store))}catch(e){}}
+function h(t,a,k){var e=document.createElement(t);a=a||{};for(var x in a){if(x==='class')e.className=a[x];else if(x.slice(0,2)==='on')e[x]=a[x];else if(a[x]!=null)e.setAttribute(x,a[x])}
+ (k||[]).forEach(function(c){if(c!=null)e.appendChild(typeof c==='string'?document.createTextNode(c):c)});return e}
+function money(v,c){if(v==null||v===''||isNaN(v))return '—';try{return new Intl.NumberFormat(undefined,{style:'currency',currency:c||'USD'}).format(v)}catch(e){return Number(v).toFixed(2)}}
+function num(v){v=parseFloat(v);return isNaN(v)?null:v}
+function today(){return new Date().toISOString().slice(0,10)}
+
+function shrink(file){return new Promise(function(res,rej){var u=URL.createObjectURL(file),i=new Image();
+ i.onload=function(){var s=Math.min(1,1600/Math.max(i.width,i.height)),c=document.createElement('canvas');c.width=Math.round(i.width*s);c.height=Math.round(i.height*s);
+ c.getContext('2d').drawImage(i,0,0,c.width,c.height);c.toBlob(function(b){b?res({blob:b,url:u}):rej(new Error('Could not read image'))},'image/jpeg',.85)};
+ i.onerror=function(){rej(new Error('Could not read image'))};i.src=u})}
+
+async function scan(file){
+ if(!file)return;S.busy=true;S.msg='';S.tab='scan';render();
+ try{
+  if(!sample){sample=await claude.use('sample');if(!sample)throw new Error('Scanning is not available in this view.')}
+  var lim=await sample.limits();if(!lim||!lim.images)throw new Error('Image reading is not available here.');
+  var sh=await shrink(file);
+  var d=await sample.json('Read this receipt photo. Reply with ONLY a JSON object, no markdown: {"merchant":string,"date":"YYYY-MM-DD or null","currency":"3-letter code, default USD","items":[{"name":string,"qty":number,"price":number}],"subtotal":number|null,"tax":number|null,"tip":number|null,"total":number|null,"category":string,"type":string,"address":string|null,"city":string|null,"state":string|null,"zip_code":string|null,"phone":string|null,"website":string|null}. Pick "category" from the keys of this JSON (or "Other") and "type" from that category\'s list, the best fit for the store: '+JSON.stringify(TAX)+'. "price" is the line total. Use null for unreadable values. If it is not a receipt reply {"error":"Not a receipt"}.',{images:[sh.blob],modelTier:'default',cache:false});
+  if(d.error)throw new Error(d.error);
+  S.draft={id:Date.now(),merchant:d.merchant||'',date:d.date||today(),currency:d.currency||'USD',items:Array.isArray(d.items)?d.items:[],subtotal:d.subtotal,tax:d.tax,tip:d.tip,total:d.total,category:CATS.indexOf(d.category)>-1?d.category:'Other',type:(TAX[d.category]||[]).indexOf(d.type)>-1?d.type:'',notes:'',s:{address:d.address,city:d.city,state:d.state,zip_code:d.zip_code,phone:d.phone,website:d.website}};
+  S.img=sh.url;S.isNew=true;S.tab='edit';autoTax(S.draft);
+ }catch(e){var m=(e&&e.message)||'Something went wrong.';if(e&&e.code==='not_granted')m='Permission to scan was declined.';if(e&&e.code==='rate_limited')m='Too many scans. Try again in a minute.';S.msg=m}
+ S.busy=false;render();
+}
+
+function field(label,type,val,on,extra){var i=h('input',Object.assign({type:type,value:val==null?'':val},extra||{}));i.oninput=function(){on(i.value)};return h('div',{},[h('label',{class:'f'},[label]),i])}
+
+function editView(){
+ var r=S.draft,box=h('div');
+ box.appendChild(h('h1',{},[S.isNew?'Review receipt':'Edit receipt']));
+ if(S.img&&S.isNew)box.appendChild(h('img',{class:'prev',src:S.img,alt:'Receipt'}));
+ var c=h('div',{class:'card'});
+ c.appendChild(field('Merchant','text',r.merchant,function(v){r.merchant=v}));
+ var two=h('div',{class:'row'});two.appendChild(field('Date','date',r.date,function(v){r.date=v}));
+ var sel=h('select');CATS.forEach(function(k){var o=h('option',{value:k},[k]);if(k===r.category)o.selected=true;sel.appendChild(o)});var ts=h('select');function fillTypes(){ts.textContent='';[''].concat(TAX[r.category]||[]).forEach(function(k){var o=h('option',{value:k},[k||'Store type (optional)']);if(k===(r.type||''))o.selected=true;ts.appendChild(o)})}
+ sel.onchange=function(){r.category=sel.value;r.type='';fillTypes()};fillTypes();ts.onchange=function(){r.type=ts.value};
+ two.appendChild(h('div',{},[h('label',{class:'f'},['Category']),sel]));c.appendChild(two);
+ c.appendChild(h('div',{},[h('label',{class:'f'},['Store type']),ts]));
+ c.appendChild(field('Currency','text',r.currency,function(v){r.currency=v.toUpperCase().slice(0,3)},{maxlength:3}));
+ c.appendChild(h('label',{class:'f'},['Items']));
+ var list=h('div');
+ function drawItems(){list.textContent='';r.items.forEach(function(it,ix){
+  var n=h('input',{class:'nm',placeholder:'Item',value:it.name||''});n.oninput=function(){it.name=n.value};
+  var p=h('input',{class:'pr',type:'number',step:'0.01',inputmode:'decimal',placeholder:'0.00',value:it.price==null?'':it.price});p.oninput=function(){it.price=num(p.value)};
+  var x=h('button',{type:'button','aria-label':'Remove',onclick:function(){r.items.splice(ix,1);drawItems()}},['×']);
+  list.appendChild(h('div',{class:'item'},[n,p,x]))})}
+ drawItems();c.appendChild(list);
+ c.appendChild(h('button',{class:'btn sec sm',onclick:function(){r.items.push({name:'',qty:1,price:null});drawItems()}},['+ Add item']));
+ var nums=h('div',{class:'row'});
+ nums.appendChild(field('Tax','number',r.tax,function(v){r.tax=num(v)},{step:'0.01',inputmode:'decimal'}));
+ nums.appendChild(field('Tip','number',r.tip,function(v){r.tip=num(v)},{step:'0.01',inputmode:'decimal'}));c.appendChild(nums);
+ var tot=field('Total','number',r.total,function(v){r.total=num(v)},{step:'0.01',inputmode:'decimal'});c.appendChild(tot);
+ c.appendChild(h('button',{class:'btn sec sm',style:'margin-top:8px',onclick:function(){
+  var s=r.items.reduce(function(a,i){return a+(i.price||0)},0);r.subtotal=Math.round(s*100)/100;r.total=Math.round((s+(r.tax||0)+(r.tip||0))*100)/100;render()}},['Recalculate total']));
+ c.appendChild(field('Notes','text',r.notes,function(v){r.notes=v}));
+ box.appendChild(c);
+ var ti=taxInfo(r),tc=h('div',{class:'card'},[h('strong',{},['Tax check'])]);
+ if(ti.rate!=null)tc.appendChild(h('div',{style:'margin-top:6px'},['Effective tax rate: '+ti.rate.toFixed(2)+'%'+(r.taxAuto?' (worked out from the total)':'')]));
+ else tc.appendChild(h('div',{class:'muted',style:'margin-top:6px'},['Add a subtotal or items and a total to detect the tax.']));
+ if(ti.guess!=null&&r.tax==null)tc.appendChild(h('button',{class:'btn sec sm',style:'margin-top:8px',onclick:function(){r.tax=ti.guess;r.taxAuto=1;render()}},['Use detected tax '+money(ti.guess,r.currency)]));
+ ti.flags.forEach(function(f){tc.appendChild(h('div',{class:'err'},['⚠️ '+f]))});
+ if(ti.rate!=null&&!ti.flags.length)tc.appendChild(h('div',{class:'muted',style:'margin-top:6px'},['Numbers add up.']));
+ tc.appendChild(h('button',{class:'btn sec sm',style:'margin-top:8px',onclick:function(){render()}},['Re-check']));
+ box.appendChild(tc);
+ var row=h('div',{class:'row'});
+ row.appendChild(h('button',{class:'btn',onclick:function(){
+  if(!r.merchant)r.merchant='Unknown';upsertStore(r);var ix=store.findIndex(function(s){return s.id===r.id});if(ix>-1)store[ix]=r;else store.unshift(r);persist();S.draft=null;S.tab='list';render()}},['Save']));
+ row.appendChild(h('button',{class:'btn sec',onclick:function(){S.draft=null;S.tab=S.isNew?'scan':'list';render()}},['Cancel']));
+ box.appendChild(row);
+ if(!S.isNew)box.appendChild(h('div',{class:'row'},[h('button',{class:'btn del',onclick:function(){if(S.confirmDel===r.id){store=store.filter(function(s){return s.id!==r.id});persist();S.confirmDel=null;S.draft=null;S.tab='list';render()}else{S.confirmDel=r.id;render()}}},[S.confirmDel===r.id?'Tap again to delete':'Delete receipt'])]));
+ return box}
+
+function scanView(){
+ var b=h('div');b.appendChild(h('h1',{},['Scan']));
+ var c=h('div',{class:'card'});
+ if(S.busy)c.appendChild(h('div',{},[h('span',{class:'spin'}),'Reading receipt…']));
+ else{c.appendChild(h('label',{class:'btn',for:'cam'},['Take photo']));
+  c.appendChild(h('div',{class:'row'},[h('label',{class:'btn sec',for:'pick'},['Upload']),h('button',{class:'btn sec',onclick:function(){S.draft={id:Date.now(),merchant:'',date:today(),currency:'USD',items:[],total:null,tax:null,tip:null,category:'Other',notes:''};S.img=null;S.isNew=true;S.tab='edit';render()}},['Enter manually'])]))}
+ if(S.msg)c.appendChild(h('div',{class:'err'},[S.msg]));b.appendChild(c);
+ var mt=store.filter(function(r){return (r.date||'').slice(0,7)===S.month}).reduce(function(a,r){return a+(Number(r.total)||0)},0);
+ b.appendChild(h('div',{class:'card'},[h('div',{class:'muted'},['This month']),h('div',{class:'big'},[money(mt,store[0]&&store[0].currency)]),h('div',{class:'muted'},[store.length+' receipts saved'])]));
+ return b}
+
+function listView(){
+ var b=h('div');b.appendChild(h('h1',{},['Receipts']));
+ var q=h('input',{placeholder:'Search merchant, item or note',value:S.q});q.oninput=function(){S.q=q.value;drawRows()};
+ var cs=h('select');[''].concat(CATS).forEach(function(k){var o=h('option',{value:k},[k||'All categories']);if(k===S.cat)o.selected=true;cs.appendChild(o)});cs.onchange=function(){S.cat=cs.value;drawRows()};
+ b.appendChild(h('div',{class:'row',style:'margin:0 0 12px'},[q,cs]));
+ var card=h('div',{class:'card'});b.appendChild(card);
+ var foot=h('div');b.appendChild(foot);
+ function drawRows(){card.textContent='';var t=S.q.toLowerCase();
+  var rows=store.filter(function(r){return (!S.cat||r.category===S.cat)&&(!t||(r.merchant+' '+(r.notes||'')+' '+(r.items||[]).map(function(i){return i.name}).join(' ')).toLowerCase().indexOf(t)>-1)});
+  if(!rows.length)card.appendChild(h('div',{class:'muted'},[store.length?'No matches.':'No receipts yet. Scan one to get started.']));
+  rows.forEach(function(r){card.appendChild(h('div',{class:'hist',onclick:function(){S.draft=JSON.parse(JSON.stringify(r));S.isNew=false;S.img=null;S.confirmDel=null;S.tab='edit';render()}},
+   [h('div',{},[h('div',{},[r.merchant]),h('div',{class:'muted'},[r.date+' · '+(r.type||r.category)])]),h('div',{class:'n'},[money(r.total,r.currency)])]))})}
+ drawRows();
+ var tools=h('div',{class:'row'});
+ tools.appendChild(h('button',{class:'btn sec',onclick:exportCsv},['Export CSV']));
+ tools.appendChild(h('button',{class:'btn sec',onclick:backup},['Backup']));
+ tools.appendChild(h('label',{class:'btn sec',for:'imp'},['Restore']));
+ foot.appendChild(tools);if(S.note)foot.appendChild(h('div',{class:'muted',style:'margin-top:8px'},[S.note]));
+ return b}
+
+function insightsView(){
+ var b=h('div');b.appendChild(h('h1',{},['Insights']));
+ function shift(d){var p=S.month.split('-'),dt=new Date(+p[0],+p[1]-1+d,1);S.month=dt.getFullYear()+'-'+String(dt.getMonth()+1).padStart(2,'0');render()}
+ b.appendChild(h('div',{class:'split',style:'align-items:center;margin-bottom:12px'},[h('button',{class:'btn sec sm','aria-label':'Previous month',onclick:function(){shift(-1)}},['‹']),
+  h('strong',{},[new Date(S.month+'-15').toLocaleDateString(undefined,{month:'long',year:'numeric'})]),h('button',{class:'btn sec sm','aria-label':'Next month',onclick:function(){shift(1)}},['›'])]));
+ var rs=store.filter(function(r){return (r.date||'').slice(0,7)===S.month}),tot=rs.reduce(function(a,r){return a+(Number(r.total)||0)},0);
+ b.appendChild(h('div',{class:'card'},[h('div',{class:'muted'},['Spent']),h('div',{class:'big'},[money(tot,rs[0]&&rs[0].currency)]),h('div',{class:'muted'},[rs.length+' receipts · avg '+money(rs.length?tot/rs.length:0,rs[0]&&rs[0].currency)])]));
+ if(!rs.length){b.appendChild(h('div',{class:'muted'},['Nothing recorded this month.']));return b}
+ var tx=0,sb=0;rs.forEach(function(r){var q=taxInfo(r),t=r.tax!=null?Number(r.tax):q.guess;if(t!=null&&q.sub){tx+=t;sb+=q.sub}});
+ b.appendChild(h('div',{class:'card'},[h('div',{class:'muted'},['Sales tax paid']),h('div',{class:'big'},[money(r2(tx),rs[0].currency)]),h('div',{class:'muted'},[sb?'average rate '+(tx/sb*100).toFixed(2)+'%':'No tax detected yet'])]));
+ function group(key){var m={};rs.forEach(function(r){var k=r[key]||'Other';m[k]=(m[k]||0)+(Number(r.total)||0)});return Object.keys(m).map(function(k){return[k,m[k]]}).sort(function(a,b){return b[1]-a[1]})}
+ [['By category','category'],['Top merchants','merchant']].forEach(function(g){var c=h('div',{class:'card'},[h('strong',{},[g[0]])]),rows=group(g[1]).slice(0,6);
+  rows.forEach(function(x){c.appendChild(h('div',{class:'split',style:'margin-top:10px'},[h('span',{},[x[0]]),h('span',{class:'n'},[money(x[1],rs[0].currency)])]));
+   c.appendChild(h('div',{class:'bar'},[h('i',{style:'width:'+(tot?Math.round(x[1]/tot*100):0)+'%'})]))});b.appendChild(c)});
+ return b}
+
+function r2(v){return Math.round(v*100)/100}
+function usualRate(r){var rs=store.filter(function(x){return x!==r&&x.id!==r.id&&norm(x.merchant)===norm(r.merchant)&&x.tax!=null&&Number(x.subtotal)>0}).map(function(x){return x.tax/x.subtotal*100}).sort(function(a,b){return a-b});return rs.length?rs[Math.floor(rs.length/2)]:null}
+function taxInfo(r){
+ var sub=r.subtotal!=null?Number(r.subtotal):((r.items||[]).reduce(function(a,i){return a+(Number(i.price)||0)},0)||null),tip=Number(r.tip)||0,tax=r.tax!=null?Number(r.tax):null,tot=r.total!=null?Number(r.total):null,o={sub:sub,flags:[]};
+ if(sub&&tax==null&&tot!=null){var g=r2(tot-sub-tip);if(g>=0&&g<=sub*0.2)o.guess=g}
+ var t=tax!=null?tax:o.guess;if(sub&&t!=null)o.rate=t/sub*100;
+ if(sub&&tax!=null&&tot!=null&&Math.abs(sub+tax+tip-tot)>0.05)o.flags.push('Subtotal + tax + tip adds up to '+money(r2(sub+tax+tip),r.currency)+', but the total says '+money(tot,r.currency)+'.');
+ if(o.rate!=null&&o.rate>15)o.flags.push('A tax rate of '+o.rate.toFixed(1)+'% looks unusually high.');
+ var u=o.rate!=null?usualRate(r):null;if(u!=null&&Math.abs(o.rate-u)>1)o.flags.push('Tax rate is '+o.rate.toFixed(1)+'%, but this store usually charges about '+u.toFixed(1)+'%.');
+ return o}
+function autoTax(r){var i=taxInfo(r);if(r.subtotal==null&&i.sub)r.subtotal=r2(i.sub);if(r.tax==null&&i.guess!=null){r.tax=i.guess;r.taxAuto=1}}
+function norm(s){return (s||'').toLowerCase().replace(/[^a-z0-9]/g,'')}
+function dd(a,b){return Math.round((new Date(b)-new Date(a))/864e5)}
+function analyze(){
+ var g={},subs=[],al=[];store.forEach(function(r){var k=norm(r.merchant);if(k&&r.date)(g[k]=g[k]||[]).push(r)});
+ Object.keys(g).forEach(function(k){var a=g[k].slice().sort(function(x,y){return x.date.localeCompare(y.date)}),L=a[a.length-1],i,j;taxInfo(L).flags.forEach(function(f){al.push(L.merchant+': '+f)});
+  if(a.length>=2){var s=0;for(i=1;i<a.length;i++)s+=dd(a[i-1].date,a[i].date);var avg=s/(a.length-1),per=0,f='';
+   if(avg>=25&&avg<=35){per=1;f='monthly'}else if(avg>=6&&avg<=8){per=52/12;f='weekly'}else if(avg>=350&&avg<=380){per=1/12;f='yearly'}
+   if(per&&L.total){subs.push({name:L.merchant,amt:L.total,m:L.total*per,cur:L.currency,f:f,n:a.length});var P=a[a.length-2];
+    if(P.total&&L.total>P.total*1.03)al.push(L.merchant+' rose from '+money(P.total,L.currency)+' to '+money(L.total,L.currency)+' ('+Math.round((L.total/P.total-1)*100)+'% more)')}}
+  for(i=0;i<a.length;i++)for(j=i+1;j<a.length;j++)if(a[i].total&&a[i].total===a[j].total&&dd(a[i].date,a[j].date)<=3)al.push('Possible duplicate charge at '+a[i].merchant+': '+money(a[i].total,a[i].currency)+' on '+a[i].date+' and '+a[j].date);
+  var it={};a.forEach(function(r){(r.items||[]).forEach(function(x){if(x.name&&x.price!=null){var n=norm(x.name);(it[n]=it[n]||[]).push(x.price)}})});
+  Object.keys(it).forEach(function(n){var p=it[n];if(p.length>=2&&p[p.length-1]>p[0]*1.1)al.push('Price creep at '+L.merchant+': an item went from '+money(p[0],L.currency)+' to '+money(p[p.length-1],L.currency))})});
+ return {subs:subs.sort(function(x,y){return y.m-x.m}),al:al}}
+async function aiCheck(){
+ S.aiBusy=true;S.ai='';S.aiErr='';render();
+ try{if(!sample){sample=await claude.use('sample');if(!sample)throw new Error('AI check is not available in this view.')}
+  var lim=await sample.limits(),data=store.slice(0,60).map(function(r){return r.date+' | '+r.merchant+' | '+r.category+' | '+r.total+' '+r.currency+' | '+(r.items||[]).slice(0,8).map(function(i){return i.name+' '+i.price}).join(', ')}).join('\n');
+  var o={cache:false,modelTier:'default'};if(lim&&lim.webSearch)o.webSearch=true;
+  var res=await sample('You are a personal finance assistant like Rocket Money. Below are the user\'s scanned receipts (date | merchant | category | total | items). Find where they may be overpaying: subscriptions or bills worth cancelling or negotiating, items or merchants that look pricey versus typical market prices or cheaper alternatives, and anything unusual. Give approximate typical prices and a rough monthly saving where you can. Plain text, short dashed bullets, under 220 words. Be honest about uncertainty.\n\n'+data,o);
+  S.ai=res.text;S.aiSrc=(res.sources||[]).filter(function(s){return /^https?:\/\//.test(s.url)}).slice(0,4)}
+ catch(e){S.aiErr=(e&&e.code==='not_granted')?'Permission was declined.':(e&&e.message)||'AI check failed.'}
+ S.aiBusy=false;render()}
+function savingsView(){
+ var b=h('div'),A=analyze(),cur=store[0]&&store[0].currency;b.appendChild(h('h1',{},['Savings']));
+ var mt=store.filter(function(r){return (r.date||'').slice(0,7)===S.month}).reduce(function(a,r){return a+(Number(r.total)||0)},0),bud=0;try{bud=parseFloat(localStorage.getItem('budget-v1'))||0}catch(e){}
+ var bc=h('div',{class:'card'},[h('strong',{},['Monthly budget'])]),bi=h('input',{type:'number',inputmode:'decimal',placeholder:'e.g. 1500',value:bud||'',style:'margin-top:8px'});
+ bi.onchange=function(){try{localStorage.setItem('budget-v1',bi.value)}catch(e){}render()};bc.appendChild(bi);
+ if(bud){var pc=Math.round(mt/bud*100);bc.appendChild(h('div',{class:'bar',style:'margin-top:12px'},[h('i',{style:'width:'+Math.min(100,pc)+'%;background:'+(pc>100?'var(--err)':'var(--accent)')})]));
+  bc.appendChild(h('div',{class:'muted'},[money(mt,cur)+' of '+money(bud,cur)+' ('+pc+'%)'+(pc>100?' · over budget by '+money(mt-bud,cur):' · '+money(bud-mt,cur)+' left')]))}
+ b.appendChild(bc);
+ var sc=h('div',{class:'card'},[h('strong',{},['Recurring charges'])]);
+ if(!A.subs.length)sc.appendChild(h('div',{class:'muted',style:'margin-top:6px'},['None found yet. Save at least two receipts from the same merchant about a month apart (or a week or year) and they show up here.']));
+ else{var tm=A.subs.reduce(function(a,s){return a+s.m},0);sc.appendChild(h('div',{class:'big'},[money(tm,cur)+'/mo']));sc.appendChild(h('div',{class:'muted'},['about '+money(tm*12,cur)+' a year']));
+  A.subs.forEach(function(s){sc.appendChild(h('div',{class:'split',style:'margin-top:10px'},[h('span',{},[s.name+' · '+s.f]),h('span',{class:'n'},[money(s.amt,s.cur)])]))})}
+ b.appendChild(sc);
+ var ac=h('div',{class:'card'},[h('strong',{},['Overpay alerts'])]);
+ if(!A.al.length)ac.appendChild(h('div',{class:'muted',style:'margin-top:6px'},['No price hikes or duplicate charges spotted in your receipts.']));
+ A.al.slice(0,10).forEach(function(t){ac.appendChild(h('div',{style:'margin-top:8px'},['⚠️ '+t]))});b.appendChild(ac);
+ var ic=h('div',{class:'card'},[h('strong',{},['AI savings check']),h('div',{class:'muted',style:'margin:4px 0 10px'},['Compares your receipts with typical prices and looks for cheaper options. Your receipt details are sent to Claude, and a web search may be used.'])]);
+ if(S.aiBusy)ic.appendChild(h('div',{},[h('span',{class:'spin'}),'Analyzing…']));
+ else if(!store.length)ic.appendChild(h('div',{class:'muted'},['Save a few receipts first.']));
+ else ic.appendChild(h('button',{class:'btn',onclick:aiCheck},[S.ai?'Run again':'Check for overpaying']));
+ if(S.aiErr)ic.appendChild(h('div',{class:'err'},[S.aiErr]));
+ if(S.ai){ic.appendChild(h('div',{style:'white-space:pre-wrap;margin-top:12px'},[S.ai]));(S.aiSrc||[]).forEach(function(s){ic.appendChild(h('div',{class:'muted',style:'margin-top:4px'},[h('a',{href:s.url,target:'_blank',rel:'noopener',style:'color:var(--accent)'},[s.title||s.url])]))})}
+ b.appendChild(ic);return b}
+var stores=[],STORE_KEY='stores-v1';try{stores=JSON.parse(localStorage.getItem(STORE_KEY)||'[]')}catch(e){}
+function persistStores(){try{localStorage.setItem(STORE_KEY,JSON.stringify(stores))}catch(e){}}
+function blankStore(n){return {store_id:'st_'+Date.now()+Math.floor(Math.random()*1000),name:n||'',category:'',subcategory:'',address:'',city:'',state:'',zip_code:'',latitude:0,longitude:0,phone:'',website:'',opening_hours:{},rating:0,price_level:'',products:[],services:[],delivery_available:false,pickup_available:false,online_ordering:false}}
+function upsertStore(r){var k=norm(r.merchant),s=stores.filter(function(x){return norm(x.name)===k})[0];
+ if(!s){s=blankStore(r.merchant);s.category=r.category||'';s.subcategory=r.type||'';stores.push(s)}
+ var i=r.s||{};['address','city','state','zip_code','phone','website'].forEach(function(f){if(!s[f]&&i[f])s[f]=String(i[f])});
+ r.store_id=s.store_id;delete r.s;persistStores()}
+var watchId=null,lastDraw=0;
+function dist(a,b){var R=6371,k=Math.PI/180,dl=(b.lat-a.lat)*k,dn=(b.lon-a.lon)*k,x=Math.sin(dl/2)*Math.sin(dl/2)+Math.cos(a.lat*k)*Math.cos(b.lat*k)*Math.sin(dn/2)*Math.sin(dn/2);return 2*R*Math.asin(Math.sqrt(x))}
+function fmtD(km){return /^en-US/.test(navigator.language)?(km*0.621371).toFixed(1)+' mi':km.toFixed(1)+' km'}
+function startLoc(){
+ if(!navigator.geolocation){S.locErr='Location is not supported here.';render();return}
+ S.locErr='';if(watchId!=null)return;
+ try{watchId=navigator.geolocation.watchPosition(function(p){S.pos={lat:p.coords.latitude,lon:p.coords.longitude,acc:p.coords.accuracy};S.locErr='';var n=Date.now();
+  if(S.tab==='stores'&&!S.nbBusy&&n-lastDraw>4000&&(!S.dp||dist(S.dp,S.pos)>0.03)){lastDraw=n;S.dp=S.pos;render()}},
+  function(e){watchId=null;S.pos=null;S.locErr=e&&e.code===1?'Location was blocked. Inside the chat view the browser often blocks it. Try opening the artifact in your browser, or allow location for your browser in device settings. You can also search by ZIP or city below.':'Could not get your location.';if(S.tab==='stores'||S.tab==='sedit')render()},{enableHighAccuracy:true,maximumAge:10000,timeout:20000})}
+ catch(e){S.locErr='Location is not available here.';render()}}
+async function findNearby(){
+ S.nbBusy=true;S.nb=[];S.nbErr='';render();
+ try{if(!sample){sample=await claude.use('sample');if(!sample)throw new Error('Search is not available in this view.')}
+  var lim=await sample.limits();if(!lim||!lim.webSearch)throw new Error('Web search is not available in this view.');
+  var d=await sample.json('The user is '+(S.pos?'at about latitude '+S.pos.lat.toFixed(3)+', longitude '+S.pos.lon.toFixed(3):'near '+(S.place||'the area named in the search'))+'. Use web search to find the closest '+(S.sq?'locations of "'+S.sq+'"':'Walmart stores and other common stores (grocery, pharmacy, convenience, home improvement)')+' within about 5 miles. Reply with ONLY a JSON object, no markdown: {"stores":[{"name":string,"address":string,"city":string|null,"state":string|null,"zip_code":string|null,"phone":string|null,"category":one of '+JSON.stringify(Object.keys(TAX))+' or "Other","distance":string|null,"hours_today":string|null,"latitude":number|null,"longitude":number|null}]}. At most 8, nearest first. Only include real stores with an address you found. Never guess.',{webSearch:true,cache:false});
+  S.nb=(Array.isArray(d.stores)?d.stores:[]).filter(function(x){return x&&x.name&&x.address}).slice(0,8)}
+ catch(e){S.nbErr=(e&&e.code==='not_granted')?'Permission was declined.':(e&&e.message)||'Search failed.'}
+ S.nbBusy=false;render()}
+function addNearby(o){
+ var dup=stores.filter(function(x){return norm(x.name)===norm(o.name)&&norm(x.address)===norm(o.address)})[0];
+ if(!dup){var s=blankStore(String(o.name));s.address=String(o.address||'');['city','state','zip_code','phone'].forEach(function(f){if(o[f])s[f]=String(o[f])});if(CATS.indexOf(o.category)>-1)s.category=o.category;
+  if(typeof o.latitude==='number'&&typeof o.longitude==='number'){s.latitude=o.latitude;s.longitude=o.longitude}
+  if(o.hours_today)s.opening_hours={Today:String(o.hours_today)};stores.push(s);persistStores()}
+ o.added=true;render()}
+function mapUrl(o){var q=(typeof o.lat==='number'&&typeof o.lon==='number'&&(o.lat||o.lon))?o.lat+','+o.lon:[o.name,o.address,o.city,o.state].filter(Boolean).join(', ');return 'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(q)}
+function mapLink(o){return h('a',{href:mapUrl({name:o.name,address:o.address,city:o.city,state:o.state,lat:o.latitude,lon:o.longitude}),target:'_blank',rel:'noopener',style:'color:var(--accent);font-size:13px;margin-left:6px'},['Map ↗'])}
+function sv(t,a,txt){var e=document.createElementNS('http://www.w3.org/2000/svg',t);for(var k in a)e.setAttribute(k,a[k]);if(txt!=null)e.textContent=txt;return e}
+function mapView(){
+ var w=h('div',{style:'margin-top:14px'}),pts=[];
+ stores.forEach(function(s){if(s.latitude||s.longitude)pts.push({name:s.name,address:s.address,city:s.city,state:s.state,lat:s.latitude,lon:s.longitude,saved:1})});
+ (S.nb||[]).forEach(function(o){if(typeof o.latitude==='number'&&typeof o.longitude==='number'&&(o.latitude||o.longitude)&&!pts.some(function(p){return norm(p.name)===norm(o.name)&&Math.abs(p.lat-o.latitude)<0.0005}))pts.push({name:String(o.name),address:o.address,city:o.city,state:o.state,lat:o.latitude,lon:o.longitude})});
+ var ctr=S.pos?{lat:S.pos.lat,lon:S.pos.lon}:pts.length?{lat:pts.reduce(function(a,p){return a+p.lat},0)/pts.length,lon:pts.reduce(function(a,p){return a+p.lon},0)/pts.length}:null;
+ var q=S.pos?'walmart near me':'walmart near '+(S.place||'me');
+ w.appendChild(h('a',{href:'https://www.google.com/maps/search/'+encodeURIComponent(q),target:'_blank',rel:'noopener',style:'color:var(--accent);font-size:14px'},['Search Walmart and stores in Maps ↗']));
+ if(!ctr){w.appendChild(h('div',{class:'muted',style:'margin-top:8px'},['The map appears once a store has a location. Turn on live location, or tap Use my current location inside a store.']));return w}
+ var k=Math.PI/180,kx=111.32*Math.cos(ctr.lat*k),ky=110.57;
+ pts.forEach(function(p){p.dx=(p.lon-ctr.lon)*kx;p.dy=(p.lat-ctr.lat)*ky;p.d=Math.hypot(p.dx,p.dy)});
+ pts=pts.filter(function(p){return p.d<=50});var R=Math.max(0.5,pts.reduce(function(a,p){return Math.max(a,p.d)},0))*1.15,sc=140/R;
+ var svg=sv('svg',{viewBox:'0 0 320 320',role:'img','aria-label':'Map of nearby stores',style:'width:100%;height:auto;margin-top:10px;background:var(--bg);border:1px solid var(--line);border-radius:12px'});
+ [1/3,2/3,1].forEach(function(f){svg.appendChild(sv('circle',{cx:160,cy:160,r:140*f,style:'fill:none;stroke:var(--line)'}));svg.appendChild(sv('text',{x:164,y:160-140*f+11,style:'fill:var(--muted);font-size:9px'},fmtD(R*f)))});
+ svg.appendChild(sv('text',{x:160,y:12,'text-anchor':'middle',style:'fill:var(--muted);font-size:11px;font-weight:700'},'N'));
+ if(S.pos){var ar=Math.min(140,S.pos.acc/1000*sc);if(ar>8)svg.appendChild(sv('circle',{cx:160,cy:160,r:ar,style:'fill:#2f6fed;opacity:.15'}));svg.appendChild(sv('circle',{cx:160,cy:160,r:7,style:'fill:#2f6fed;stroke:#fff;stroke-width:2'}));svg.appendChild(sv('text',{x:170,y:164,style:'fill:var(--text);font-size:10px'},'You'))}
+ pts.forEach(function(p){var x=160+p.dx*sc,y=160-p.dy*sc,on=S.sel&&S.sel.name===p.name&&S.sel.lat===p.lat,g=sv('g',{style:'cursor:pointer'});
+  g.appendChild(sv('circle',{cx:x,cy:y,r:on?10:7,style:'fill:'+(p.saved?'var(--accent)':'var(--card)')+';stroke:var(--accent);stroke-width:2'}));
+  g.appendChild(sv('text',{x:x+11,y:y+4,style:'fill:var(--text);font-size:10px'},p.name.slice(0,14)));
+  g.onclick=function(){S.sel=p;render()};svg.appendChild(g)});
+ w.appendChild(svg);
+ w.appendChild(h('div',{class:'muted',style:'margin-top:6px;font-size:12px'},[pts.length?'Center is '+(S.pos?'you':'the middle of your stores')+', rings show distance. Filled pins are saved stores. Tap a pin for details.':'No stores with a location within 50 km.']));
+ if(S.sel)w.appendChild(h('div',{style:'margin-top:8px'},[h('strong',{},[S.sel.name]),h('div',{class:'muted'},[[S.sel.address,S.sel.city].filter(Boolean).join(', ')]),h('a',{href:mapUrl(S.sel),target:'_blank',rel:'noopener',style:'color:var(--accent)'},['Open in Maps ↗'])]));
+ return w}
+function countUp(e,to,fmt){var t0=null;function f(t){if(t0==null)t0=t;var p=Math.min(1,(t-t0)/1000),v=to*(1-Math.pow(1-p,3));e.textContent=fmt(v);if(p<1)requestAnimationFrame(f)}requestAnimationFrame(f)}
+function monthSum(m){return store.filter(function(r){return (r.date||'').slice(0,7)===m}).reduce(function(a,r){return a+(Number(r.total)||0)},0)}
+function homeView(){
+ var b=h('div'),cur=(store[0]&&store[0].currency)||'USD',d=new Date(),hr=d.getHours(),cm=d.toISOString().slice(0,7),pd=new Date(d.getFullYear(),d.getMonth()-1,15),pm=pd.getFullYear()+'-'+String(pd.getMonth()+1).padStart(2,'0'),mt=monthSum(cm),pv=monthSum(pm),bud=0;
+ try{bud=parseFloat(localStorage.getItem('budget-v1'))||0}catch(e){}
+ var C=2*Math.PI*34,pct=bud?mt/bud:0,fg=sv('circle',{cx:42,cy:42,r:34,fill:'none',stroke:pct>1?'#ffb4ab':'#fff','stroke-width':8,'stroke-linecap':'round','stroke-dasharray':C,'stroke-dashoffset':C,transform:'rotate(-90 42 42)'});
+ var ring=sv('svg',{viewBox:'0 0 84 84',width:'84',height:'84',class:'ring'});ring.appendChild(sv('circle',{cx:42,cy:42,r:34,fill:'none',stroke:'rgba(255,255,255,.25)','stroke-width':8}));ring.appendChild(fg);
+ ring.appendChild(sv('text',{x:42,y:47,'text-anchor':'middle',style:'fill:#fff;font-size:15px;font-weight:700'},bud?Math.round(pct*100)+'%':'—'));
+ setTimeout(function(){fg.setAttribute('stroke-dashoffset',C*(1-Math.min(1,pct)))},60);
+ var big=h('div',{class:'big'},[money(0,cur)]);countUp(big,mt,function(v){return money(v,cur)});
+ var dl=pv>0?(mt>=pv?'▲ ':'▼ ')+Math.abs(Math.round((mt-pv)/pv*100))+'% vs last month':'No spending last month to compare';
+ b.appendChild(h('div',{class:'card hero'},[h('div',{style:'display:flex;justify-content:space-between;align-items:center;gap:12px'},[h('div',{},[h('div',{style:'opacity:.9;font-size:18px;font-weight:600'},[hr<12?'Good morning':hr<18?'Good afternoon':'Good evening']),h('div',{style:'opacity:.8;font-size:13px;margin-top:14px'},['Spent this month']),big,h('div',{style:'opacity:.9;font-size:14px'},[dl])]),h('div',{style:'text-align:center;font-size:11px;opacity:.9'},[ring,bud?'of budget':'no budget set'])])]));
+ b.appendChild(h('div',{class:'grid'},[h('label',{class:'tile pri',for:'cam'},[h('span',{class:'ic'},['📷']),'Scan receipt']),h('label',{class:'tile',for:'pick'},[h('span',{class:'ic'},['🖼️']),'Upload photo']),
+  h('div',{class:'tile',onclick:function(){S.tab='stores';render();window.scrollTo(0,0)}},[h('span',{class:'ic'},['📍']),'Find a store']),h('div',{class:'tile',onclick:function(){S.tab='save';render();window.scrollTo(0,0)}},[h('span',{class:'ic'},['💡']),'Savings and alerts'])]));
+ var A=analyze(),tx=0,rs=store.filter(function(r){return (r.date||'').slice(0,7)===cm});rs.forEach(function(r){var q=taxInfo(r),t=r.tax!=null?Number(r.tax):q.guess;if(t!=null)tx+=t});
+ var sm=A.subs.reduce(function(a,s){return a+s.m},0),chips=h('div',{class:'chips'});
+ [['Sales tax',tx,function(v){return money(v,cur)}],['Recurring / mo',sm,function(v){return money(v,cur)}],['Alerts',A.al.length,function(v){return String(Math.round(v))}]].forEach(function(c){var n=h('b',{},['0']);chips.appendChild(h('div',{class:'chip'},[h('span',{class:'muted'},[c[0]]),n]));countUp(n,c[1],c[2])});b.appendChild(chips);
+ var cats={};rs.forEach(function(r){var k=r.category||'Other';cats[k]=(cats[k]||0)+(Number(r.total)||0)});var top=Object.keys(cats).map(function(k){return[k,cats[k]]}).sort(function(a,b2){return b2[1]-a[1]}).slice(0,4),cc=h('div',{class:'card'},[h('strong',{},['Where it went'])]);
+ if(!top.length)cc.appendChild(h('div',{class:'muted',style:'margin-top:6px'},['Scan your first receipt and your spending shows up here.']));
+ top.forEach(function(x){var i=h('i',{style:'width:0'});cc.appendChild(h('div',{class:'split',style:'margin-top:10px'},[h('span',{},[x[0]]),h('span',{class:'n'},[money(x[1],cur)])]));cc.appendChild(h('div',{class:'bar'},[i]));setTimeout(function(){i.style.width=Math.round(x[1]/mt*100)+'%'},80)});b.appendChild(cc);
+ var rc=h('div',{class:'card'},[h('strong',{},['Recent receipts'])]);
+ store.slice().sort(function(x,y){return (y.date||'').localeCompare(x.date||'')}).slice(0,3).forEach(function(r){rc.appendChild(h('div',{class:'hist',onclick:function(){S.draft=JSON.parse(JSON.stringify(r));S.isNew=false;S.img=null;S.confirmDel=null;S.tab='edit';render()}},[h('div',{},[h('div',{},[r.merchant]),h('div',{class:'muted'},[r.date+' · '+(r.type||r.category)])]),h('div',{class:'n'},[money(r.total,r.currency)])]))});
+ if(!store.length)rc.appendChild(h('div',{class:'muted',style:'margin-top:6px'},['Nothing here yet.']));b.appendChild(rc);
+ b.appendChild(searchCard());return b}
+function searchCard(){
+ var c=h('div',{class:'card'},[h('strong',{},['Search a store'])]),i=h('input',{placeholder:'Walmart, Target Austin, CVS near me',value:S.sq||'',style:'margin-top:8px'}),a=h('a',{class:'btn',target:'_blank',rel:'noopener',style:'margin-top:8px;text-decoration:none'},['Open in Google Maps ↗']);
+ function url(){var q=(S.sq||'').trim();if(!q)return 'https://www.google.com/maps';return S.pos?'https://www.google.com/maps/search/'+encodeURIComponent(q)+'/@'+S.pos.lat.toFixed(5)+','+S.pos.lon.toFixed(5)+',13z':'https://www.google.com/maps/search/?api=1&query='+encodeURIComponent(q+(S.place&&!/near/i.test(q)?' near '+S.place:''))}
+ a.href=url();i.oninput=function(){S.sq=i.value.slice(0,80);a.href=url()};i.onkeydown=function(e){if(e.key==='Enter'){a.href=url();a.click()}};
+ c.appendChild(i);c.appendChild(a);
+ c.appendChild(h('button',{class:'btn sec',style:'margin-top:8px',onclick:function(){if((S.sq||'').trim()&&!S.nbBusy){S.tab='stores';findNearby()}}},['Show results here first']));
+ c.appendChild(h('div',{class:'muted',style:'margin-top:8px;font-size:12px'},['Google Maps opens in a new tab and uses your location if it is on. Show results here lists matches below with a map.']));
+ return c}
+function nbList(c){
+ if(S.nbBusy)c.appendChild(h('div',{style:'margin-top:12px'},[h('span',{class:'spin'}),'Searching nearby…']));
+ if(S.nbErr)c.appendChild(h('div',{class:'err'},[S.nbErr]));
+ (S.nb||[]).forEach(function(o){c.appendChild(h('div',{class:'split',style:'margin-top:12px;align-items:flex-start'},[h('div',{},[h('div',{},[String(o.name),' ',mapLink(o)]),h('div',{class:'muted'},[[o.address,o.distance].filter(Boolean).join(' · ')]),o.hours_today?h('div',{class:'muted'},['Today: '+o.hours_today]):null]),
+  h('button',{class:'btn sec sm',disabled:o.added?'disabled':null,onclick:function(){addNearby(o)}},[o.added?'Added':'Add'])]))});
+ if(S.nb&&S.nb.length)c.appendChild(h('div',{class:'muted',style:'margin-top:10px'},['Found through web search, so check addresses and hours before you go.']))}
+function nearbyCard(){
+ var c=h('div',{class:'card'},[h('strong',{},['Nearby'])]);
+ if(S.locErr)c.appendChild(h('div',{class:'err'},[S.locErr]));
+ if(!S.pos){c.appendChild(h('div',{class:'muted',style:'margin:6px 0 10px'},['Turn on live location to see your saved stores nearby and to find Walmart and other stores around you.']));c.appendChild(h('button',{class:'btn',onclick:startLoc},['Use my location']));
+ var pi=h('input',{placeholder:'Or enter a ZIP code or city',value:S.place||'',style:'margin-top:12px'});pi.oninput=function(){S.place=pi.value.trim()};c.appendChild(pi);
+ c.appendChild(h('button',{class:'btn sec',style:'margin-top:8px',onclick:function(){if(S.place&&!S.nbBusy){S.sq='';findNearby()}}},['Find Walmart and other stores here']));
+ nbList(c);c.appendChild(mapView());return c}
+ c.appendChild(h('div',{class:'muted',style:'margin-top:4px'},['Live location on · accurate to about '+Math.round(S.pos.acc)+' m']));
+ var near=stores.filter(function(s){return s.latitude||s.longitude}).map(function(s){return {s:s,d:dist(S.pos,{lat:s.latitude,lon:s.longitude})}}).filter(function(o){return o.d<=25}).sort(function(a,b){return a.d-b.d}).slice(0,6);
+ if(near[0]&&near[0].d<0.15)c.appendChild(h('div',{style:'margin-top:10px;font-weight:600'},['📍 You are at '+near[0].s.name+'. Scan your receipt after checkout.']));
+ near.forEach(function(o){c.appendChild(h('div',{class:'split',style:'margin-top:8px'},[h('span',{},[o.s.name]),h('span',{class:'n'},[fmtD(o.d)])]))});
+ if(!near.length)c.appendChild(h('div',{class:'muted',style:'margin-top:8px'},['No saved stores within 25 km have a location. Open a store and tap Use my current location while you are there.']));
+ if(S.nbBusy)c.appendChild(h('div',{style:'margin-top:12px'},[h('span',{class:'spin'}),'Searching nearby…']));
+ else c.appendChild(h('button',{class:'btn sec',style:'margin-top:12px',onclick:function(){S.sq='';findNearby()}},['Find nearby Walmart and other stores']));
+ if(S.nbErr)c.appendChild(h('div',{class:'err'},[S.nbErr]));
+ (S.nb||[]).forEach(function(o){var row=h('div',{class:'split',style:'margin-top:12px;align-items:flex-start'},[h('div',{},[h('div',{},[String(o.name),' ',mapLink(o)]),h('div',{class:'muted'},[[o.address,o.distance].filter(Boolean).join(' · ')]),o.hours_today?h('div',{class:'muted'},['Today: '+o.hours_today]):null]),
+  h('button',{class:'btn sec sm',disabled:o.added?'disabled':null,onclick:function(){addNearby(o)}},[o.added?'Added':'Add'])]);c.appendChild(row)});
+ if(S.nb&&S.nb.length)c.appendChild(h('div',{class:'muted',style:'margin-top:10px'},['Found through web search, so check addresses and hours before you go.']));
+ c.appendChild(mapView());
+ c.appendChild(h('div',{class:'muted',style:'margin-top:10px;font-size:12px'},['Your position, rounded to about 100 m, is sent to Claude only when you tap Find.']));
+ return c}
+function storesView(){
+ var b=h('div');b.appendChild(h('h1',{},['Stores']));b.appendChild(searchCard());b.appendChild(nearbyCard());
+ var c=h('div',{class:'card'});
+ if(!stores.length)c.appendChild(h('div',{class:'muted'},['Stores are added automatically when you save a receipt, using the address and phone it reads. You can also add one yourself.']));
+ stores.map(function(s){var rs=store.filter(function(r){return r.store_id===s.store_id});return {s:s,n:rs.length,t:rs.reduce(function(a,r){return a+(Number(r.total)||0)},0),c:rs[0]&&rs[0].currency}}).sort(function(x,y){return y.t-x.t}).forEach(function(o){
+  c.appendChild(h('div',{class:'hist',onclick:function(){S.sd=JSON.parse(JSON.stringify(o.s));S.confirmDel=null;S.tab='sedit';render()}},
+   [h('div',{},[h('div',{},[o.s.name||'Unnamed']),h('div',{class:'muted'},[[o.s.subcategory||o.s.category,o.s.city].filter(Boolean).join(' · ')||'No details yet'])]),
+    h('div',{class:'n'},[money(o.t,o.c),h('div',{class:'muted'},[o.n+' receipts'])])]))});
+ b.appendChild(c);
+ b.appendChild(h('div',{class:'row'},[h('button',{class:'btn',onclick:function(){S.sd=blankStore();S.sd._new=1;S.tab='sedit';render()}},['Add store']),h('button',{class:'btn sec',onclick:function(){saveFile('stores.json',JSON.stringify(stores,null,2))}},['Export JSON'])]));
+ if(S.note)b.appendChild(h('div',{class:'muted',style:'margin-top:8px'},[S.note]));return b}
+async function lookupStore(s){
+ S.lk=1;S.lkMsg='';S.lkSrc=[];render();
+ try{if(!sample){sample=await claude.use('sample');if(!sample)throw new Error('Lookup is not available in this view.')}
+  var lim=await sample.limits();if(!lim||!lim.webSearch)throw new Error('Web search is not available in this view.');
+  var q=[s.name,s.address,s.city,s.state,s.zip_code].filter(Boolean).join(', ');
+  var d=await sample.json('Search the web for this store and reply with ONLY a JSON object, no markdown: {"address":string|null,"city":string|null,"state":string|null,"zip_code":string|null,"phone":string|null,"website":string|null,"opening_hours":{"Mon":"9am-5pm"}|null,"price_level":"$"|"$$"|"$$$"|"$$$$"|null,"products":[string],"services":[string],"delivery_available":boolean|null,"pickup_available":boolean|null,"online_ordering":boolean|null,"source_urls":[string]}. Use only facts from official or reputable pages. Use null when unsure and never guess. Store: '+q,{webSearch:true,cache:false});
+  var n=0;['address','city','state','zip_code','phone'].forEach(function(f){if(!s[f]&&d[f]){s[f]=String(d[f]);n++}});
+  if(!s.website&&typeof d.website==='string'&&/^https:\/\//.test(d.website)){s.website=d.website;n++}
+  if(!Object.keys(s.opening_hours||{}).length&&d.opening_hours&&typeof d.opening_hours==='object'){var o={};Object.keys(d.opening_hours).forEach(function(k){o[String(k)]=String(d.opening_hours[k])});if(Object.keys(o).length){s.opening_hours=o;n++}}
+  if(!s.price_level&&['$','$$','$$$','$$$$'].indexOf(d.price_level)>-1){s.price_level=d.price_level;n++}
+  ['products','services'].forEach(function(k){(Array.isArray(d[k])?d[k]:[]).forEach(function(x){x=String(x);if(s[k].indexOf(x)<0){s[k].push(x);n++}})});
+  ['delivery_available','pickup_available','online_ordering'].forEach(function(k){if(d[k]===true&&!s[k]){s[k]=true;n++}});
+  S.lkSrc=(Array.isArray(d.source_urls)?d.source_urls:[]).filter(function(u){return /^https:\/\//.test(u)}).slice(0,4);
+  S.lkMsg=n?'Filled in '+n+' details. Check the hours before relying on them.':'Nothing new found.'}
+ catch(e){S.lkMsg=(e&&e.code==='not_granted')?'Permission was declined.':(e&&e.message)||'Lookup failed.'}
+ S.lk=0;render()}
+function storeEdit(){
+ var s=S.sd,b=h('div'),c=h('div',{class:'card'});b.appendChild(h('h1',{},[s._new?'New store':'Edit store']));
+ function T(l,k,t,x){return field(l,t||'text',s[k],function(v){s[k]=t==='number'?(parseFloat(v)||0):v},x)}
+ function sel(l,opts,get,set){var e=h('select');opts.forEach(function(o){var p=h('option',{value:o},[o||'—']);if(o===get())p.selected=true;e.appendChild(p)});e.onchange=function(){set(e.value)};return h('div',{},[h('label',{class:'f'},[l]),e])}
+ function pair(a,b2){return h('div',{class:'row',style:'margin-top:0'},[a,b2])}
+ c.appendChild(T('Name','name'));
+ var sub=h('div');function drawSub(){sub.textContent='';sub.appendChild(sel('Subcategory',[''].concat(TAX[s.category]||[]),function(){return s.subcategory},function(v){s.subcategory=v}))}
+ c.appendChild(sel('Category',[''].concat(CATS),function(){return s.category},function(v){s.category=v;s.subcategory='';drawSub()}));drawSub();c.appendChild(sub);
+ c.appendChild(T('Address','address'));c.appendChild(pair(T('City','city'),T('State','state')));c.appendChild(pair(T('Zip code','zip_code'),T('Phone','phone','tel')));
+ c.appendChild(T('Website','website','url'));
+ c.appendChild(pair(T('Latitude','latitude','number',{step:'any'}),T('Longitude','longitude','number',{step:'any'})));
+ c.appendChild(h('button',{class:'btn sec sm',style:'margin:8px 0',onclick:function(){if(S.pos){s.latitude=+S.pos.lat.toFixed(6);s.longitude=+S.pos.lon.toFixed(6);S.lkMsg='Location set from where you are now.';render()}else{startLoc();S.lkMsg='Allow location, then tap again.';render()}}},['Use my current location']));
+ c.appendChild(pair(T('Rating (0–5)','rating','number',{step:'0.1',min:'0',max:'5'}),sel('Price level',['','$','$$','$$$','$$$$'],function(){return s.price_level},function(v){s.price_level=v})));
+ c.appendChild(h('label',{class:'f'},['Opening hours (one per line, like Mon: 9am-5pm)']));
+ var ta=h('textarea',{rows:'4',style:'width:100%;padding:10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--text);font:inherit'});
+ ta.value=Object.keys(s.opening_hours||{}).map(function(k){return k+': '+s.opening_hours[k]}).join('\n');
+ ta.oninput=function(){var o={};ta.value.split('\n').forEach(function(l){var i=l.indexOf(':');if(i>0)o[l.slice(0,i).trim()]=l.slice(i+1).trim()});s.opening_hours=o};c.appendChild(ta);
+ function L(l,k){return field(l,'text',(s[k]||[]).join(', '),function(v){s[k]=v.split(',').map(function(x){return x.trim()}).filter(Boolean)})}
+ c.appendChild(L('Products (comma separated)','products'));c.appendChild(L('Services (comma separated)','services'));
+ [['delivery_available','Delivery available'],['pickup_available','Pickup available'],['online_ordering','Online ordering']].forEach(function(f){
+  var cb=h('input',{type:'checkbox',style:'width:auto;margin-right:8px'});cb.checked=!!s[f[0]];cb.onchange=function(){s[f[0]]=cb.checked};c.appendChild(h('label',{style:'display:block;margin-top:10px'},[cb,f[1]]))});
+ b.appendChild(c);
+ var lc=h('div',{class:'card'});
+ if(S.lk)lc.appendChild(h('div',{},[h('span',{class:'spin'}),'Searching the web…']));
+ else{lc.appendChild(h('button',{class:'btn sec',onclick:function(){lookupStore(s)}},['Look up hours and details online']));lc.appendChild(h('div',{class:'muted',style:'margin-top:8px'},['Searches the web for this store and fills in blank fields only.']))}
+ if(S.lkMsg)lc.appendChild(h('div',{style:'margin-top:8px'},[S.lkMsg]));
+ (S.lkSrc||[]).forEach(function(u){lc.appendChild(h('div',{class:'muted',style:'margin-top:4px;word-break:break-all'},[h('a',{href:u,target:'_blank',rel:'noopener',style:'color:var(--accent)'},[u])]))});
+ b.appendChild(lc);
+ b.appendChild(h('div',{class:'row'},[h('button',{class:'btn',onclick:function(){if(!s.name)s.name='Unnamed';delete s._new;var i=stores.findIndex(function(x){return x.store_id===s.store_id});if(i>-1)stores[i]=s;else stores.push(s);persistStores();S.tab='stores';render()}},['Save']),h('button',{class:'btn sec',onclick:function(){S.tab='stores';render()}},['Cancel'])]));
+ if(!s._new)b.appendChild(h('div',{class:'row'},[h('button',{class:'btn del',onclick:function(){if(S.confirmDel===s.store_id){stores=stores.filter(function(x){return x.store_id!==s.store_id});persistStores();S.confirmDel=null;S.tab='stores';render()}else{S.confirmDel=s.store_id;render()}}},[S.confirmDel===s.store_id?'Tap again to delete':'Delete store'])]));
+ return b}
+function csvCell(v){v=v==null?'':String(v);return /[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v}
+async function saveFile(name,data,type){
+ try{if(!dl)dl=await claude.use('downloads');if(dl){await dl.save({filename:name,data:data});return}}catch(e){}
+ try{await navigator.clipboard.writeText(data);S.note='Copied to clipboard.'}catch(e){S.note='Saving is not available here.'}render()}
+function exportCsv(){var rows=[['Date','Merchant','Category','Store type','Currency','Subtotal','Tax','Tip','Total','Items','Notes']];
+ store.forEach(function(r){rows.push([r.date,r.merchant,r.category,r.type,r.currency,r.subtotal,r.tax,r.tip,r.total,(r.items||[]).map(function(i){return (i.qty||1)+'x '+i.name+' '+i.price}).join('; '),r.notes])});
+ saveFile('receipts.csv',rows.map(function(r){return r.map(csvCell).join(',')}).join('\n'))}
+function backup(){saveFile('receipts-backup.json',JSON.stringify(store))}
+document.getElementById('imp').onchange=function(e){var f=e.target.files[0];e.target.value='';if(!f)return;
+ f.text().then(function(t){var a=JSON.parse(t);if(!Array.isArray(a))throw 0;var ids={};store.forEach(function(r){ids[r.id]=1});
+  var add=a.filter(function(r){return r&&r.id&&!ids[r.id]});store=store.concat(add).sort(function(x,y){return (y.date||'').localeCompare(x.date||'')});persist();S.note='Restored '+add.length+' receipts.';render()}).catch(function(){S.note='That file is not a valid backup.';render()})};
+
+function render(){
+ app.textContent='';var v=S.tab==='home'?homeView():S.tab==='edit'?editView():S.tab==='list'?listView():S.tab==='stats'?insightsView():S.tab==='save'?savingsView():S.tab==='stores'?storesView():S.tab==='sedit'?storeEdit():scanView();if(S.lastTab!==S.tab){v.classList.add('pg');S.lastTab=S.tab}var fab=document.getElementById('fab');if(fab)fab.style.display=(S.tab==='edit'||S.tab==='sedit'||S.tab==='scan')?'none':'flex';app.appendChild(v);
+ var nav=document.getElementById('nav');nav.textContent='';
+ [['home','🏠','Home'],['list','🧾','Receipts'],['stats','📊','Insights'],['save','💰','Savings'],['stores','🏪','Stores']].forEach(function(t){
+  nav.appendChild(h('button',{class:S.tab===t[0]||(S.tab==='edit'&&t[0]==='home'&&S.isNew)||(S.tab==='edit'&&t[0]==='list'&&!S.isNew)?'on':'',onclick:function(){S.tab=t[0];S.draft=null;S.note='';render();window.scrollTo(0,0)}},[h('span',{},[t[1]]),t[2]]))})}
+document.getElementById('cam').onchange=function(e){var f=e.target.files[0];e.target.value='';scan(f)};
+document.getElementById('pick').onchange=function(e){var f=e.target.files[0];e.target.value='';scan(f)};
+store.forEach(function(r){if(!r.store_id)upsertStore(r)});persist();
+render();
+})();
+</script>
+</body>
+</html>
