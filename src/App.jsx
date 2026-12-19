@@ -6,15 +6,31 @@ const money = (n, currency='USD') => new Intl.NumberFormat(undefined,{style:'cur
 const today = () => new Date().toISOString().slice(0,10);
 function parseReceiptText(raw) {
   const lines = raw.split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
-  const moneyMatches = [...raw.matchAll(/(?:\$|USD\s*)?(\d{1,6}[.,]\d{2})\b/g)].map(m=>Number(m[1].replace(',','.'))).filter(Number.isFinite);
-  const totalLine = lines.find(x=>/\b(total|amount due|balance due|grand total)\b/i.test(x));
-  const totalMatch = totalLine?.match(/(?:\$|USD\s*)?(\d{1,6}[.,]\d{2})\b/i);
-  const total = totalMatch ? Number(totalMatch[1].replace(',','.')) : (moneyMatches.length ? Math.max(...moneyMatches) : 0);
-  const dateMatch = raw.match(/\b(20\d{2})[-/](\d{1,2})[-/](\d{1,2})\b/) || raw.match(/\b(\d{1,2})[-/](\d{1,2})[-/](20\d{2})\b/);
+  const amount = text => {
+    const m = text.match(/(?:\$|USD\s*)?(-?\d{1,3}(?:,\d{3})*(?:\.\d{2})|-?\d+(?:\.\d{2}))/i);
+    return m ? Number(m[1].replace(/,/g,'')) : null;
+  };
+  const moneyLines = lines.map(line=>({line,value:amount(line)})).filter(x=>x.value!==null&&x.value>=0);
+  const totalLine = [...moneyLines].reverse().find(x=>/\b(grand\s+total|amount\s+due|balance\s+due|total\s+due|total)\b/i.test(x.line));
+  const total = totalLine ? totalLine.value : (moneyLines.length ? moneyLines[moneyLines.length-1].value : 0);
+  const taxLine = moneyLines.find(x=>/\b(tax|sales\s+tax)\b/i.test(x.line));
+  const tax = taxLine ? taxLine.value : 0;
+  const datePatterns = [
+    /\b(20\d{2})[-/](\d{1,2})[-/](\d{1,2})\b/,
+    /\b(\d{1,2})[-/](\d{1,2})[-/](20\d{2})\b/
+  ];
   let date=today();
-  if(dateMatch){date=dateMatch[1].length===4?dateMatch[1]+'-'+dateMatch[2].padStart(2,'0')+'-'+dateMatch[3].padStart(2,'0'):dateMatch[3]+'-'+dateMatch[1].padStart(2,'0')+'-'+dateMatch[2].padStart(2,'0')}
-  const merchant = lines.find(x=>x.length>2 && x.length<55 && !/\d{3,}/.test(x) && !/receipt|thank you|welcome|cashier|terminal/i.test(x)) || 'Unknown store';
-  return {merchant,date,category:'Other',subtotal:total,tax:0,tip:0,currency:'USD',ocrText:raw};
+  const dm=raw.match(datePatterns[0])||raw.match(datePatterns[1]);
+  if(dm) date=dm[1].length===4?dm[1]+'-'+dm[2].padStart(2,'0')+'-'+dm[3].padStart(2,'0'):dm[3]+'-'+dm[1].padStart(2,'0')+'-'+dm[2].padStart(2,'0');
+  const merchant = lines.find(x=>x.length>2&&x.length<55&&!/\d{3,}/.test(x)&&!/\b(receipt|thank you|welcome|cashier|terminal|date|invoice)\b/i.test(x)) || 'Unknown store';
+  const text=raw.toLowerCase();
+  const category = /\b(grocery|market|supermarket|produce|whole foods|kroger|aldi|heb|walmart)\b/.test(text)?'Groceries'
+    :/\b(gas|fuel|shell|exxon|chevron|mobil)\b/.test(text)?'Fuel'
+    :/\b(restaurant|cafe|coffee|pizza|burger|grill|starbucks|mcdonald)\b/.test(text)?'Dining'
+    :/\b(pharmacy|drugstore|cvs|walgreens)\b/.test(text)?'Health'
+    :/\b(hardware|home depot|lowe.s|ikea)\b/.test(text)?'Home'
+    :/\b(clothing|apparel|shoes|fashion)\b/.test(text)?'Shopping':'Other';
+  return {merchant,date,category,subtotal:Math.max(0,total-tax),tax,tip:0,currency:'USD',ocrText:raw,totalDetected:total>0};
 }
 export default function App(){
   const [receipts,setReceipts] = useState(()=>{try{return JSON.parse(localStorage.getItem(KEY))||[]}catch{return[]}});
