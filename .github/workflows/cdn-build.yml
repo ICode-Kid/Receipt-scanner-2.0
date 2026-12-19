@@ -1,0 +1,39 @@
+name: Build and publish CDN assets
+
+on:
+  push:
+    branches: [react-rust-cdn-migration]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: cdn-publish
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+      - uses: taiki-e/install-action@wasm-pack
+      - name: Install JavaScript dependencies
+        run: npm install --no-audit --no-fund
+      - name: Test Rust core
+        run: cargo test --manifest-path rust-core/Cargo.toml
+      - name: Build React and WebAssembly
+        run: npm run build
+      - name: Publish built files to CDN branch
+        uses: peaceiris/actions-gh-pages@v4
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          publish_dir: ./dist
+          publish_branch: cdn
+          force_orphan: true

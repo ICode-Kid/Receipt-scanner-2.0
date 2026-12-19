@@ -1,14 +1,38 @@
-# Receipt Scanner
+# Receipt Scanner 3.0
 
-A single-file receipt scanner and expense tracker (`index.html`).
+A React + JavaScript receipt organizer with a Rust/WebAssembly calculation core. The intended everyday workflow has only two inputs: upload a receipt image or search a store name.
 
-- Scan or upload receipts and extract merchant, items, tax and total
-- Automatic tax detection and checks
-- Store directory with hours, location and more
-- Nearby stores, map and Google Maps search
-- Monthly insights, budget, recurring charges and overpay alerts
-- CSV export and JSON backup
+## User workflow
+- **Upload receipt:** choose or take a receipt photo. Tesseract.js performs OCR in the browser and automatically attempts to detect merchant, date, total, tax and a broad category.
+- **Search store:** type a store name to find matching saved merchants or open that name in Google Maps.
+- There are no required manual merchant, date, category, subtotal or tax forms. If OCR cannot read a total, the app saves the scan and clearly flags the result rather than inventing a value.
 
-Data is stored in the browser (localStorage).
+## Other included features
+- Local receipt storage in the browser.
+- Receipt list search and delete.
+- Spending totals and category breakdown.
+- CSV export and JSON backup/restore.
+- Rust/WebAssembly calculation helpers with Rust unit tests.
 
-Note: scanning and web lookups use Claude features that only work when the page runs as a Claude artifact. To run it elsewhere, replace the `claude.use('sample')` calls with your own backend that calls a vision model. Never put API keys in the page.
+## Technology
+- React 19 + Vite.
+- JavaScript browser logic and Tesseract.js OCR.
+- Rust compiled to WebAssembly using wasm-pack.
+- GitHub Actions publishes compiled assets to the `cdn` branch.
+- jsDelivr serves compiled JavaScript, CSS and WebAssembly.
+- GitHub Pages serves the HTML launcher; jsDelivr is an asset CDN and does not serve HTML as a runnable website.
+
+## Build
+Requires Node.js 22, Rust stable, the `wasm32-unknown-unknown` target and wasm-pack.
+
+```sh
+npm install
+cargo test --manifest-path rust-core/Cargo.toml
+npm run build
+```
+
+## Deployment
+The `cdn-build.yml` workflow builds and publishes `dist/` to the `cdn` branch. The `pages-launcher.yml` workflow deploys the generated HTML launcher to GitHub Pages. GitHub Pages must be enabled with GitHub Actions as its source.
+
+## Accuracy and privacy
+OCR runs in the browser, and receipt data is stored in that browser's local storage. OCR can misread totals, dates or merchants; the app flags missing totals and should not be treated as a financial record without checking the original receipt. The current implementation does not provide cloud synchronization, server-side AI recognition, or guaranteed full legacy feature parity.
