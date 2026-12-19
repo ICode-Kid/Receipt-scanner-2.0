@@ -1,16 +1,29 @@
-# Receipt Scanner 3.0 migration
+# Receipt Scanner 3.0
 
-This branch contains the React + JavaScript + Rust/WebAssembly migration in progress. The original app is preserved at `legacy/index.html`.
+A React + JavaScript receipt organizer with a Rust/WebAssembly calculation core. The intended everyday workflow has only two inputs: upload a receipt image or search a store name.
 
-## Stack
-- React 19 + Vite for the browser interface.
-- JavaScript for browser interactions, local persistence, receipt lists, export and map links.
-- Rust compiled to WebAssembly for shared financial calculations and numeric validation.
-- GitHub Actions builds the app and publishes the compiled `dist/` output to the `cdn` branch.
-- jsDelivr serves the built JavaScript, CSS and WebAssembly assets from that branch.
+## User workflow
+- **Upload receipt:** choose or take a receipt photo. Tesseract.js performs OCR in the browser and automatically attempts to detect merchant, date, total, tax and a broad category.
+- **Search store:** type a store name to find matching saved merchants or open that name in Google Maps.
+- There are no required manual merchant, date, category, subtotal or tax forms. If OCR cannot read a total, the app saves the scan and clearly flags the result rather than inventing a value.
+
+## Other included features
+- Local receipt storage in the browser.
+- Receipt list search and delete.
+- Spending totals and category breakdown.
+- CSV export and JSON backup/restore.
+- Rust/WebAssembly calculation helpers with Rust unit tests.
+
+## Technology
+- React 19 + Vite.
+- JavaScript browser logic and Tesseract.js OCR.
+- Rust compiled to WebAssembly using wasm-pack.
+- GitHub Actions publishes compiled assets to the `cdn` branch.
+- jsDelivr serves compiled JavaScript, CSS and WebAssembly.
+- GitHub Pages serves the HTML launcher; jsDelivr is an asset CDN and does not serve HTML as a runnable website.
 
 ## Build
-Install Node.js 22, Rust, the `wasm32-unknown-unknown` target and wasm-pack, then run:
+Requires Node.js 22, Rust stable, the `wasm32-unknown-unknown` target and wasm-pack.
 
 ```sh
 npm install
@@ -18,14 +31,8 @@ cargo test --manifest-path rust-core/Cargo.toml
 npm run build
 ```
 
-## CDN note
-jsDelivr is an asset CDN, not an HTML website host. The build is configured to load compiled assets from:
+## Deployment
+The `cdn-build.yml` workflow builds and publishes `dist/` to the `cdn` branch. The `pages-launcher.yml` workflow deploys the generated HTML launcher to GitHub Pages. GitHub Pages must be enabled with GitHub Actions as its source.
 
-`https://cdn.jsdelivr.net/gh/ICode-Kid/Receipt-scanner-2.0@cdn/`
-
-A small HTML document must still be served by a browser-compatible static host to mount the React app. Opening the CDN's `index.html` directly displays source text because jsDelivr serves HTML as a plain file.
-
-## Migration status
-The React interface currently includes manual receipt entry, local browser storage, search, CSV export, store spending summaries and Google Maps search links. Rust WebAssembly provides receipt total, tax-rate and amount-validation helpers.
-
-Receipt photo OCR, AI spending analysis, remote store search, detailed map pins, settings, recurring charges, and the full legacy feature set still need to be migrated and connected to a secure backend. Do not put model API keys in client-side CDN files.
+## Accuracy and privacy
+OCR runs in the browser, and receipt data is stored in that browser's local storage. OCR can misread totals, dates or merchants; the app flags missing totals and should not be treated as a financial record without checking the original receipt. The current implementation does not provide cloud synchronization, server-side AI recognition, or guaranteed full legacy feature parity.
