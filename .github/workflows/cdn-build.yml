@@ -22,8 +22,8 @@ jobs:
           node-version: 22
           cache: npm
       - uses: dtolnay/rust-toolchain@stable
-          with:
-            targets: wasm32-unknown-unknown
+        with:
+          targets: wasm32-unknown-unknown
       - uses: taiki-e/install-action@wasm-pack
       - name: Install JavaScript dependencies
         run: npm install
