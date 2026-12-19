@@ -1,7 +1,7 @@
 name: Deploy HTML launcher with CDN assets
 on:
   push:
-    branches: [react-rust-cdn-migration]
+    branches: [main]
   workflow_dispatch:
 permissions:
   contents: read
