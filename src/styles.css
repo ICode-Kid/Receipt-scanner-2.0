@@ -99,3 +99,5 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid #b9d6
 @media(prefers-reduced-motion:reduce){.hero:before,.hero-mark,.panel,.tabs button,.upload-card,.store-search-card,.demo-phone,.demo-app-icon,.demo-float,.demo-arrow,.install-step,.install-modal{animation:none!important;transition:none!important}}
 
 @keyframes arrowNudge{0%,100%{transform:translateY(0);opacity:.85}50%{transform:translateY(7px);opacity:1}}
+
+.brand-icon{overflow:hidden;padding:0;background:transparent;box-shadow:none}.brand-icon img{display:block;width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 3px 8px #0875ec55)}
