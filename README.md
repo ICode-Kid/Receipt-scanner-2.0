@@ -52,6 +52,22 @@ The chat endpoint is `/api/finance-chat`. It returns a setup message until the s
 
 ## Private OCR learning backend
 
+The app includes a Vercel Function at `/api/learning-examples` backed by a **private Vercel Blob store**. No separate Postgres database is required.
+
+- Receipt images are never uploaded to the learning store; OCR runs in the browser.
+- Each contribution requires an explicit per-receipt confirmation, permission to share the receipt, and parent/guardian approval.
+- The server stores only filtered receipt-summary text and aggregate fields. It deliberately excludes product/item lines and filters common contact, address, payment-number, and sensitive-provider details.
+- Every example is private and marked `unreviewed`. It is a review/evaluation queue, not automatic model training. A separate review and training/evaluation pipeline is required before any example is used to tune a model.
+- Deleting a receipt also requests deletion of its contributed example. The owner token stays on that device; clearing browser storage means the device can no longer request deletion using that token.
+- Do not contribute receipts containing someone else's information or sensitive purchases. Do not upload receipts without permission.
+
+### Vercel setup
+
+The private Blob store `receipt-scanner-learning` is connected to this project. Vercel injects `BLOB_READ_WRITE_TOKEN` into the server environment. `LEARNING_TOKEN_SECRET` is also configured as an encrypted server-only variable.
+
+The learning endpoint remains unavailable until a new deployment picks up the Blob connection and the latest code. Keep all storage and AI keys out of frontend JavaScript and GitHub.
+
+
 The app includes a Vercel Function at `/api/learning-examples` and a Neon Postgres table defined in `db/schema.sql`.
 
 - Receipt images are never sent to the learning endpoint; OCR still runs in the browser.
