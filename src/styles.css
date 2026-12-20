@@ -328,3 +328,5 @@ main{padding-left:78px}
 @media(prefers-reduced-motion:reduce){
   .finny-progress span,.finny-submit,.ai-panel{transition:none!important;animation:none!important}
 }
+
+.finny-canvas-controls{border:0;padding:0;margin:0;min-width:0}.finny-canvas-controls:disabled{opacity:.78}.finny-canvas-controls:disabled input,.finny-canvas-controls:disabled button{cursor:wait}
