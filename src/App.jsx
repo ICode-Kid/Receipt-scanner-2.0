@@ -108,7 +108,7 @@ export default function App(){
           const tokenKey='receipt-scanner-learning-owner-v1';
           let ownerToken=localStorage.getItem(tokenKey);
           if(!ownerToken){ownerToken=crypto.randomUUID();localStorage.setItem(tokenKey,ownerToken)}
-          const learningResponse=await fetch('/api/learning-examples',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({ownerToken,consent:true,consentVersion:'receipt-learning-v1',ocrText:rawText,ocrConfidence:receipt.confidence,fields:{...receipt,items:receipt.aiItems||[]}})});
+          const learningResponse=await fetch('/api/learning-examples',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({ownerToken,consent:true,guardianApproved:true,consentVersion:'receipt-learning-v2',ocrText:rawText,ocrConfidence:receipt.confidence,fields:{...receipt,items:receipt.aiItems||[]}})});
           const learningData=await learningResponse.json().catch(()=>({}));
           if(learningResponse.ok&&learningData.id){
             setReceipts(prev=>prev.map(item=>item.id===receipt.id?{...item,learningExampleId:learningData.id}:item));
