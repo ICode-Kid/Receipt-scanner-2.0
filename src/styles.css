@@ -101,3 +101,9 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid #b9d6
 @keyframes arrowNudge{0%,100%{transform:translateY(0);opacity:.85}50%{transform:translateY(7px);opacity:1}}
 
 .brand-icon{overflow:hidden;padding:0;background:transparent;box-shadow:none}.brand-icon img{display:block;width:100%;height:100%;object-fit:contain;filter:drop-shadow(0 3px 8px #0875ec55)}
+
+
+/* Custom Three.js receipt hero */
+.hero-scene-wrap{width:clamp(150px,20vw,220px);height:clamp(150px,20vw,220px);padding:0;overflow:hidden;border-radius:30px;background:radial-gradient(circle at 50% 55%,#6b91d944,transparent 65%),#ffffff08;}
+.hero-scene-canvas{display:block;width:100%;height:100%;touch-action:pan-y;}
+@media(max-width:620px){.hero-scene-wrap{width:104px;height:104px;border-radius:24px;flex:0 0 104px}}
