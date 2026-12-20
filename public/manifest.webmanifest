@@ -1,0 +1,15 @@
+{
+  "id": "/",
+  "name": "Receipt Scanner",
+  "short_name": "Receipts",
+  "description": "Scan receipts, organize spending, and find stores.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#0d1220",
+  "theme_color": "#101522",
+  "icons": [
+    { "src": "/app-icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any maskable" }
+  ]
+}
