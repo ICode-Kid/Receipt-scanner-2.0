@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Activity, Download, FileJson, MapPin, ReceiptText, Search, Store, Trash2, Upload, Wallet, LoaderCircle } from 'lucide-react';
+import InstallGuide from './InstallGuide.jsx';
 
 const KEY = 'receipt-scanner-react-v3';
 const money = (n, currency='USD') => new Intl.NumberFormat(undefined,{style:'currency',currency}).format(Number(n)||0);
@@ -40,7 +41,9 @@ export default function App(){
   const [wasm,setWasm] = useState(null);
   const [notice,setNotice] = useState('');
   const [scanning,setScanning] = useState(false);
+  const [showInstallGuide,setShowInstallGuide] = useState(()=>{try{return !window.matchMedia('(display-mode: standalone)').matches && !window.navigator.standalone && !localStorage.getItem('receipt-scanner-install-guide-seen')}catch{return true}});
   useEffect(()=>{localStorage.setItem(KEY,JSON.stringify(receipts))},[receipts]);
+  useEffect(()=>{if('serviceWorker' in navigator) navigator.serviceWorker.register('/sw.js').catch(()=>{});},[]);
   useEffect(()=>{let alive=true;import('./wasm/receipt_core.js').then(async m=>{await m.default();if(alive)setWasm(m)}).catch(()=>{if(alive)setWasm(null)});return()=>{alive=false}},[]);
   const totalOf = r => wasm ? wasm.receipt_total(Number(r.subtotal)||0,Number(r.tax)||0,Number(r.tip)||0) : Math.round(((Number(r.subtotal)||0)+(Number(r.tax)||0)+(Number(r.tip)||0))*100)/100;
   const filtered=useMemo(()=>receipts.filter(r=>(r.merchant+' '+r.category+' '+r.date).toLowerCase().includes(query.toLowerCase())),[receipts,query]);
@@ -68,7 +71,7 @@ export default function App(){
   function importJson(e){const file=e.target.files?.[0];if(!file)return;const reader=new FileReader();reader.onload=()=>{try{const data=JSON.parse(String(reader.result));if(!Array.isArray(data.receipts))throw new Error();setReceipts(data.receipts.filter(r=>r&&typeof r.merchant==='string'));setNotice('Backup restored.')}catch{setNotice('That file is not a valid Receipt Scanner backup.')}e.target.value=''};reader.readAsText(file)}
   function exportCsv(){const rows=[['Merchant','Date','Category','Total','Currency'],...receipts.map(r=>[r.merchant,r.date,r.category,totalOf(r),r.currency])];const csv=rows.map(row=>row.map(v=>'"'+String(v??'').replaceAll('"','""')+'"').join(',')).join('\n');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download='receipts.csv';a.click();URL.revokeObjectURL(a.href)}
   const nav=[['overview','Overview',Activity],['receipts','Receipts',ReceiptText],['stores','Store search',MapPin],['add','Scan receipt',Upload]];
-  return <div className="shell"><header className="top"><div className="brand"><div className="brand-icon"><ReceiptText/></div><div><b>Receipt Scanner</b><small>Automatic receipt organizer</small></div></div><div className="top-actions"><button className="quiet" onClick={exportCsv}><Download size={17}/> CSV</button><button className="quiet" onClick={exportJson}><FileJson size={17}/> Backup</button><label className="import-button"><Upload size={16}/> Restore<input type="file" accept="application/json,.json" onChange={importJson}/></label></div></header>
+  return <div className="shell">{showInstallGuide&&<InstallGuide onClose={()=>{setShowInstallGuide(false);try{localStorage.setItem('receipt-scanner-install-guide-seen','1')}catch{}}}/>}<header className="top"><div className="brand"><div className="brand-icon"><ReceiptText/></div><div><b>Receipt Scanner</b><small>Automatic receipt organizer</small></div></div><div className="top-actions"><button className="quiet install-help" onClick={()=>setShowInstallGuide(true)}>Install app</button><button className="quiet" onClick={exportCsv}><Download size={17}/> CSV</button><button className="quiet" onClick={exportJson}><FileJson size={17}/> Backup</button><label className="import-button"><Upload size={16}/> Restore<input type="file" accept="application/json,.json" onChange={importJson}/></label></div></header>
   <main><section className="hero"><div><span className="eyebrow">JUST UPLOAD. WE ORGANIZE.</span><h1>Your receipts,<br/>automatically sorted.</h1><p>Upload a receipt photo or search for a store. No manual forms.</p></div><div className="hero-mark"><Wallet size={48}/></div></section>
   <section className="quick-actions"><label className="upload-card"><input type="file" accept="image/*" capture="environment" onChange={scanFile} disabled={scanning}/>{scanning?<LoaderCircle className="spin" size={23}/>:<Upload size={23}/>}<span><b>{scanning?'Scanning receipt…':'Upload a receipt'}</b><small>Take a photo or choose an image</small></span></label><label className="store-search-card"><Search size={21}/><input value={storeQuery} onChange={e=>{setStoreQuery(e.target.value);setTab('stores')}} placeholder="Search store name…"/><span className="search-hint">Store search</span></label></section>
   {notice&&<p className="notice global-notice" role="status">{notice}</p>}
