@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Activity, Download, FileJson, MapPin, ReceiptText, Search, Store, Trash2, Upload, Wallet, LoaderCircle } from 'lucide-react';
 import InstallGuide from './InstallGuide.jsx';
+import HeroScene from './HeroScene.jsx';
 import AIChat from './AIChat.jsx';
 
 const KEY = 'receipt-scanner-react-v3';
@@ -128,7 +129,7 @@ export default function App(){
   function exportCsv(){const rows=[['Merchant','Date','Category','Total','Currency'],...receipts.map(r=>[r.merchant,r.date,r.category,totalOf(r),r.currency])];const csv=rows.map(row=>row.map(v=>'"'+String(v??'').replaceAll('"','""')+'"').join(',')).join('\n');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download='receipts.csv';a.click();URL.revokeObjectURL(a.href)}
   const nav=[['overview','Overview',Activity],['receipts','Receipts',ReceiptText],['stores','Store search',MapPin],['add','Scan receipt',Upload]];
   return <div className="shell">{showInstallGuide&&<InstallGuide onClose={()=>{setShowInstallGuide(false);try{localStorage.setItem('receipt-scanner-install-guide-seen','1')}catch{}}}/>}<header className="top"><div className="brand"><div className="brand-icon"><img src="/app-icon.svg" alt="Receipt Scanner logo" /></div><div><b>Receipt Scanner</b><small>Automatic receipt organizer</small></div></div><div className="top-actions"><button className="quiet install-help" onClick={()=>setShowInstallGuide(true)}>Install app</button><button className="quiet" onClick={exportCsv}><Download size={17}/> CSV</button><button className="quiet" onClick={exportJson}><FileJson size={17}/> Backup</button><label className="import-button"><Upload size={16}/> Restore<input type="file" accept="application/json,.json" onChange={importJson}/></label></div></header>
-  <main><section className="hero"><div><span className="eyebrow">JUST UPLOAD. WE ORGANIZE.</span><h1>Your receipts,<br/>automatically sorted.</h1><p>Upload a receipt photo or search for a store. No manual forms.</p></div><div className="hero-mark"><Wallet size={48}/></div></section>
+  <main><section className="hero"><div><span className="eyebrow">JUST UPLOAD. WE ORGANIZE.</span><h1>Your receipts,<br/>automatically sorted.</h1><p>Upload a receipt photo or search for a store. No manual forms.</p></div><div className="hero-mark hero-scene-wrap"><HeroScene/></div></section>
   <section className="quick-actions"><label className="upload-card"><input type="file" accept="image/*" capture="environment" onChange={scanFile} disabled={scanning}/>{scanning?<LoaderCircle className="spin" size={23}/>:<Upload size={23}/>}<span><b>{scanning?'Scanning receipt…':'Upload a receipt'}</b><small>Take a photo or choose an image</small></span></label><label className="store-search-card"><Search size={21}/><input value={storeQuery} onChange={e=>{setStoreQuery(e.target.value);setTab('stores')}} placeholder="Search store name…"/><span className="search-hint">Store search</span></label></section>
   {notice&&<p className="notice global-notice" role="status">{notice}</p>}
   <nav className="tabs">{nav.map(([id,label,Icon])=><button key={id} className={tab===id?'active':''} onClick={()=>setTab(id)}><Icon size={16}/>{label}</button>)}</nav>
