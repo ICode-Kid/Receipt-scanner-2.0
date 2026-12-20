@@ -1,5 +1,5 @@
 import { neon } from '@neondatabase/serverless';
-import { createHmac, timingSafeEqual } from 'node:crypto';
+import { createHmac, randomUUID } from 'node:crypto';
 
 const CONSENT_VERSION = 'receipt-learning-v1';
 const MAX_TEXT = 10000;
@@ -19,12 +19,6 @@ function redactReceiptText(value) {
 
 function ownerHash(token) {
   return createHmac('sha256', process.env.LEARNING_TOKEN_SECRET).update(token).digest('hex');
-}
-
-function sameHash(a, b) {
-  const aa = Buffer.from(String(a || ''), 'hex');
-  const bb = Buffer.from(String(b || ''), 'hex');
-  return aa.length === bb.length && timingSafeEqual(aa, bb);
 }
 
 function cleanFields(input) {
@@ -87,7 +81,7 @@ export default async function handler(req, res) {
     }
     const ocrText = redactReceiptText(body.ocrText);
     if (ocrText.length < 8) return res.status(400).json({ error: 'Not enough readable receipt text to contribute.' });
-    const id = /^[a-f0-9-]{36}$/i.test(String(body.id || '')) ? String(body.id) : crypto.randomUUID();
+    const id = /^[a-f0-9-]{36}$/i.test(String(body.id || '')) ? String(body.id) : randomUUID();
     const fields = cleanFields(body.fields);
     const confidence = Math.max(0, Math.min(100, Math.round(Number(body.ocrConfidence) || 0)));
 
