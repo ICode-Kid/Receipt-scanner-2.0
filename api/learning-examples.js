@@ -64,6 +64,7 @@ export default async function handler(req, res) {
   res.setHeader('X-Content-Type-Options', 'nosniff');
   res.setHeader('Referrer-Policy', 'no-referrer');
   if (!['POST', 'DELETE'].includes(req.method)) return res.status(405).json({ error: 'Method not allowed.' });
+  if (req.method === 'POST') return res.status(410).json({ error: 'Receipt learning contributions are disabled.' });
   if (!hasStorageCredentials() || !process.env.LEARNING_TOKEN_SECRET) {
     return res.status(503).json({ error: 'Private learning storage is not connected yet.' });
   }
