@@ -7,7 +7,7 @@ function money(value) {
   return Number(value || 0).toLocaleString(undefined,{style:'currency',currency:'USD',maximumFractionDigits:0});
 }
 
-function FinnyCanvas({ canvas, onSubmit }) {
+function FinnyCanvas({ canvas, onSubmit, disabled = false }) {
   const [amount,setAmount]=useState(Number(canvas?.initialAmount) || 500);
   const [target,setTarget]=useState(Number(canvas?.target) || 1000);
   const [saved,setSaved]=useState(Number(canvas?.saved) || 250);
@@ -30,7 +30,7 @@ function FinnyCanvas({ canvas, onSubmit }) {
   return <form className="finny-canvas" onSubmit={submit}>
     <div className="finny-canvas-top"><span><WandSparkles size={15}/> FINNY WORKSPACE</span><span>LIVE PREVIEW</span></div>
     <h3>{title}</h3>
-    <div className="finny-canvas-body">
+    <fieldset className="finny-canvas-body finny-canvas-controls" disabled={disabled}>
       {canvas.type==='budget'&&<>
         <label className="finny-canvas-label" htmlFor="finny-budget">Monthly budget</label>
         <strong className="finny-canvas-number">{money(amount)}</strong>
@@ -62,8 +62,8 @@ function FinnyCanvas({ canvas, onSubmit }) {
         {options.map(option=><button type="button" className={'finny-choice '+(choice===option?'selected':'')} key={option} onClick={()=>setChoice(option)}>{option}</button>)}
         {choice&&<p className="finny-canvas-hint">Selected: {choice}</p>}
       </>}
-    </div>
-    <div className="finny-canvas-actions"><span>Ready? Send your completed workspace to Finny.</span><button className="finny-submit" type="submit" disabled={canvas.type==='choice'&&!choice}><span>Submit to Finny</span><ArrowUpRight size={16}/></button></div>
+    </fieldset>
+    <div className="finny-canvas-actions"><span>Ready? Send your completed workspace to Finny.</span><button className="finny-submit" type="submit" disabled={disabled||(canvas.type==='choice'&&!choice)}><span>Submit to Finny</span><ArrowUpRight size={16}/></button></div>
     <div className="finny-canvas-foot"><SlidersHorizontal size={13}/> Your entries stay in this chat; nothing moves or transfers money.</div>
   </form>;
 }
@@ -108,7 +108,7 @@ export default function AIChat({ receipts = [], onClose }) {
         <button className="ai-clear" title="Clear chat" onClick={()=>{setMessages([{role:'assistant',content:'Chat cleared. What would you like to work on?'}]);setError('')}}><Trash2 size={16}/></button>
         <button className="ai-close" onClick={onClose} aria-label="Close"><X size={19}/></button></header>
       <div className="ai-context"><Sparkles size={14}/> Using {receipts.length} saved {receipts.length===1?'receipt':'receipts'} from this device</div>
-      <div className="ai-messages">{messages.map((m,i)=><div className={'ai-message '+m.role} key={i}><div className="ai-message-icon">{m.role==='assistant'?<Bot size={15}/>: 'You'}</div><div className="ai-message-content"><div className="ai-bubble">{m.content}</div>{m.canvas&&<FinnyCanvas canvas={m.canvas} onSubmit={submitCanvas}/>}</div></div>)}
+      <div className="ai-messages">{messages.map((m,i)=><div className={'ai-message '+m.role} key={i}><div className="ai-message-icon">{m.role==='assistant'?<Bot size={15}/>: 'You'}</div><div className="ai-message-content"><div className="ai-bubble">{m.content}</div>{m.canvas&&<FinnyCanvas canvas={m.canvas} onSubmit={submitCanvas} disabled={busy}/>}</div></div>)}
         {busy&&<div className="ai-message assistant"><div className="ai-message-icon"><Bot size={15}/></div><div className="ai-bubble ai-thinking"><LoaderCircle size={15}/> Finny is thinking…</div></div>}<div ref={endRef}/></div>
       {messages.length===1&&!busy&&<div className="ai-suggestions">{suggestions.map(s=><button key={s} onClick={()=>send(s)}>{s}</button>)}</div>}
       {error&&<p className="ai-error" role="alert">{error}</p>}
