@@ -222,3 +222,23 @@ main{padding-left:78px}
 .card-safety-list{display:grid;gap:12px;padding-left:19px;color:#aab9d0;font-size:12px;line-height:1.6}
 .card-safety-list li::marker{color:#9fc5ff}
 @media(max-width:700px){.card-connect-panel{grid-template-columns:1fr;padding:17px}.card-visual{min-height:175px}.card-connect-copy h2{font-size:19px}}
+
+
+/* Finnhub-powered stock explorer */
+.stock-search-form{grid-template-columns:1fr auto}
+.stock-search-form input{min-width:0}
+.stock-search-form button{min-width:105px}
+.stock-result{width:100%;border:0;border-top:1px solid #ffffff0d;background:transparent;color:inherit;text-align:left;cursor:pointer;font:inherit}
+.stock-result:hover{background:#ffffff08}
+.stock-error{color:#ffadba;font-size:12px;margin:12px 0}
+.stock-quote-card{margin-top:20px;padding:20px;border:1px solid #9bbcff24;border-radius:16px;background:linear-gradient(145deg,#1a2a43,#151c32)}
+.stock-quote-card h2{margin:5px 0 0;font-size:16px}
+.stock-price{display:block;margin-top:20px;font-size:clamp(32px,5vw,44px);letter-spacing:-1.5px;color:#f2f6ff}
+.stock-up,.stock-down{font-size:13px;font-weight:700}
+.stock-up{color:#82dbb6}
+.stock-down{color:#ff9eac}
+.stock-stats{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:20px 0;padding:15px 0;border-top:1px solid #ffffff12;border-bottom:1px solid #ffffff12}
+.stock-stats div{display:grid;gap:6px}
+.stock-stats small{font-size:10px;color:#8d9eb8}
+.stock-stats b{font-size:13px;color:#eaf1ff}
+@media(max-width:480px){.stock-search-form{grid-template-columns:1fr}.stock-search-form button{width:100%}.stock-stats{gap:6px}.stock-stats b{font-size:11px}}
