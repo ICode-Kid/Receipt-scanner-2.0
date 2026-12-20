@@ -201,3 +201,24 @@ main{padding-left:78px}
 .market-tag{font-size:10px;color:#a9c6f2;border:1px solid #9dc4ff25;padding:6px 9px;border-radius:99px}
 @media(max-width:760px){.finance-form{grid-template-columns:1fr 1fr}.finance-form input:first-child{grid-column:1/-1}.finance-form .primary{grid-column:1/-1}.finance-kpi-grid,.goal-grid{grid-template-columns:1fr}.finance-card{padding:17px}.budget-edit{align-items:flex-start}.finance-page .dashboard-welcome{margin-top:20px}}
 @media(max-width:420px){.finance-form{grid-template-columns:1fr}.finance-form input:first-child,.finance-form .primary{grid-column:auto}.budget-heading{align-items:flex-start}.budget-edit label{gap:4px}}
+
+
+/* Connected accounts — safe, read-only first release */
+.card-connect-panel{display:grid;grid-template-columns:minmax(220px,.8fr) 1.2fr;gap:24px;align-items:center;padding:24px}
+.card-visual{position:relative;display:flex;flex-direction:column;justify-content:space-between;min-height:190px;padding:20px;border:1px solid #a8caff35;border-radius:19px;overflow:hidden;background:radial-gradient(ellipse at 88% 12%,#a98aff55,transparent 44%),linear-gradient(130deg,#172f50,#20264b 65%,#3c2e5e);box-shadow:0 16px 36px #02071366,inset 0 1px #ffffff24}
+.card-visual:after{content:"";position:absolute;width:210px;height:210px;right:-85px;bottom:-125px;border:1px solid #ffffff24;border-radius:50%;box-shadow:0 0 0 22px #ffffff08,0 0 0 46px #ffffff06}
+.card-visual-top,.card-visual-bottom{position:relative;z-index:1;display:flex;align-items:center;justify-content:space-between}
+.card-visual-top{font-size:10px;font-weight:850;letter-spacing:1.3px;color:#c9dcff}
+.card-chip{width:35px;height:27px;border:1px solid #d9e3f766;border-radius:7px;background:linear-gradient(135deg,#c5d6ec88,#7c91b588)}
+.card-visual-bottom small,.card-visual-bottom b{display:block}
+.card-visual-bottom small{font-size:8px;letter-spacing:1px;color:#b3c6e6}
+.card-visual-bottom b{margin-top:4px;font-size:13px;color:#f1f5ff}
+.card-network{font-size:13px;font-weight:900;letter-spacing:1.5px;color:#d4d9ff}
+.card-connect-copy{display:grid;justify-items:start;gap:12px}
+.card-connect-copy h2{margin:0;font-size:22px}
+.card-connect-copy p{margin:0;font-size:12px;line-height:1.65}
+.card-connect-copy small{font-size:10px;line-height:1.5}
+.card-connect-copy button:disabled{opacity:.65;cursor:not-allowed;filter:saturate(.65)}
+.card-safety-list{display:grid;gap:12px;padding-left:19px;color:#aab9d0;font-size:12px;line-height:1.6}
+.card-safety-list li::marker{color:#9fc5ff}
+@media(max-width:700px){.card-connect-panel{grid-template-columns:1fr;padding:17px}.card-visual{min-height:175px}.card-connect-copy h2{font-size:19px}}
