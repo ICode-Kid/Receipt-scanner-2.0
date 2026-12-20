@@ -11,7 +11,10 @@ function redactReceiptText(value) {
     .map(line => line.trim())
     .filter(Boolean)
     .filter(line => !/(?:@|\b(?:phone|tel|mobile|address|street|road|avenue|apt\.?|suite|zip|postal|loyalty|member\s*(?:id|no)|customer\s*(?:id|no))\b)/i.test(line))
+    .filter(line => !/^\s*\d{1,6}\s+.+\b(?:st|street|rd|road|ave|avenue|blvd|drive|dr|lane|ln|court|ct|way|pkwy)\b/i.test(line))
     .join('\n')
+    .replace(/\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b/gi, '[REDACTED EMAIL]')
+    .replace(/\b(?:\+?1[ .-]?)?\(?\d{3}\)?[ .-]\d{3}[ .-]\d{4}\b/g, '[REDACTED PHONE]')
     .replace(/\b(?:\d[ -]*?){13,19}\b/g, '[REDACTED PAYMENT NUMBER]')
     .replace(/\b\d{3}[-. ]\d{2}[-. ]\d{4}\b/g, '[REDACTED ID]')
     .slice(0, MAX_TEXT);
@@ -25,7 +28,7 @@ function cleanFields(input) {
   const r = input && typeof input === 'object' ? input : {};
   const number = n => Number.isFinite(Number(n)) ? Math.max(0, Math.min(Number(n), 1000000)) : 0;
   return {
-    merchant: String(r.merchant || 'Unknown store').replace(/[\r\n]/g, ' ').slice(0, 80),
+    merchant: String(r.merchant || 'Unknown store').replace(/[\r\n]/g, ' ').replace(/\b\d{1,6}\b/g, '').slice(0, 80),
     date: /^\d{4}-\d{2}-\d{2}$/.test(String(r.date || '')) ? String(r.date) : null,
     category: ['Groceries','Fuel','Dining','Health','Home','Shopping','Travel','Utilities','Other'].includes(r.category) ? r.category : 'Other',
     subtotal: number(r.subtotal),
