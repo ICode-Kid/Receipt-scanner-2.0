@@ -73,6 +73,7 @@ export default function App(){
   async function scanFile(e){
     const file=e.target.files?.[0];if(!file)return;
     if(!file.type.startsWith('image/')){setNotice('Please upload a photo or image of the receipt.');e.target.value='';return}
+    if(file.size>15*1024*1024){setNotice('Choose an image smaller than 15 MB.');e.target.value='';return}
     setScanning(true);setNotice('Reading receipt…');
     try{
       const {createWorker}=await import('tesseract.js');
@@ -81,61 +82,10 @@ export default function App(){
       await worker.terminate();
       const rawText=String(result.data.text||'');
       let parsed=parseReceiptText(rawText);
-      // Let Finny interpret the OCR text into receipt fields; keep local OCR fallback if AI is not configured.
-      try {
-        const aiResponse=await fetch('/api/finance-chat',{
-          method:'POST',
-          headers:{'Content-Type':'application/json'},
-          body:JSON.stringify({task:'receipt-extract',ocrText:rawText.slice(0,16000)})
-        });
-        if(aiResponse.ok){
-          const aiData=await aiResponse.json();
-          if(aiData.receipt && typeof aiData.receipt==='object'){
-            const x=aiData.receipt;
-            const numeric=v=>Number.isFinite(Number(v))&&v!==null?Number(v):0;
-            parsed={
-              ...parsed,
-              merchant:typeof x.merchant==='string'&&x.merchant.trim()?x.merchant.trim():parsed.merchant,
-              date:typeof x.date==='string'&&/^\\d{4}-\\d{2}-\\d{2}$/.test(x.date)?x.date:parsed.date,
-              category:['Groceries','Fuel','Dining','Health','Home','Shopping','Travel','Utilities','Other'].includes(x.category)?x.category:parsed.category,
-              subtotal:numeric(x.subtotal),
-              tax:numeric(x.tax),
-              tip:numeric(x.tip),
-              currency:typeof x.currency==='string'&&/^[A-Z]{3}$/.test(x.currency)?x.currency:parsed.currency,
-              totalDetected:x.total!==null&&Number.isFinite(Number(x.total))&&Number(x.total)>=0,
-              aiItems:Array.isArray(x.items)?x.items.slice(0,100).map(item=>({name:String(item.name||'Item').slice(0,100),quantity:numeric(item.quantity)||1,price:numeric(item.price)})):[],
-              aiNotes:Array.isArray(x.notes)?x.notes.slice(0,5).map(v=>String(v).slice(0,180)):[]
-            };
-            if(parsed.totalDetected){
-              const sum=parsed.subtotal+parsed.tax+parsed.tip;
-              if(Math.abs(sum-Number(x.total))>0.02) parsed.subtotal=Math.max(0,Number(x.total)-parsed.tax-parsed.tip);
-              parsed.aiTotal=Number(x.total);
-            }
-          }
-        }
-      } catch { /* Local OCR parsing remains available when AI is offline or unconfigured. */ }
+      // Receipt OCR stays on this device. Finny receives only the receipt summary if the user opens chat and sends a message.
       const receipt={...parsed,id:crypto.randomUUID(),createdAt:new Date().toISOString(),imageName:file.name,confidence:Math.round(result.data.confidence||0)};
       setReceipts(prev=>[receipt,...prev]);
       setNotice(!parsed.totalDetected?'Receipt saved, but the total could not be read reliably. Try a sharper, straight-on photo.':(parsed.merchant==='Unknown store'?'Receipt saved. Store name was unclear; use store search.':'Receipt scanned: '+parsed.merchant+' · '+money(parsed.subtotal+parsed.tax)+'.'));setTab('receipts');
-      // Optional, per-receipt contribution. Never send images; the server redacts OCR text again.
-      const contribute=window.confirm('OPTIONAL OCR IMPROVEMENT\n\nWould you like to contribute a privacy-filtered receipt summary to help improve OCR? The receipt image and product/item lines are NOT uploaded. Only a likely store heading and common totals/tax/discount lines, plus aggregate totals, are saved in private storage.\n\nContinue only if a parent/guardian has approved this and you have permission to share the receipt. Examples are queued for review, not automatically used to train a model. Choose Cancel to keep this receipt only on your device.');
-      if(contribute){
-        try{
-          const tokenKey='receipt-scanner-learning-owner-v1';
-          let ownerToken=localStorage.getItem(tokenKey);
-          if(!ownerToken){ownerToken=crypto.randomUUID();localStorage.setItem(tokenKey,ownerToken)}
-          const learningResponse=await fetch('/api/learning-examples',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({ownerToken,consent:true,guardianApproved:true,consentVersion:'receipt-learning-v2',ocrText:rawText,ocrConfidence:receipt.confidence,fields:{...receipt,items:receipt.aiItems||[]}})});
-          const learningData=await learningResponse.json().catch(()=>({}));
-          if(learningResponse.ok&&learningData.id){
-            setReceipts(prev=>prev.map(item=>item.id===receipt.id?{...item,learningExampleId:learningData.id}:item));
-            setNotice('Receipt saved. A redacted OCR example was added to the private review queue.');
-          }else if(learningResponse.status===503){
-            setNotice('Receipt saved on this device. Private learning storage is not connected yet.');
-          }else{
-            setNotice('Receipt saved on this device. The learning example could not be submitted.');
-          }
-        }catch{setNotice('Receipt saved on this device. The learning example could not be submitted.')}
-      }
     }catch(err){setNotice('Could not read that image. Try a clearer, well-lit receipt photo.')}
     finally{setScanning(false);e.target.value=''}
   }
