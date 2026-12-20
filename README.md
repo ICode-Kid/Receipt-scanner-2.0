@@ -48,3 +48,24 @@ Configure these environment variables in the Vercel project settings:
 - `APP_URL` — optional public deployment URL for provider attribution.
 
 The chat endpoint is `/api/finance-chat`. It returns a setup message until the server-side key is configured. Receipt summaries are sent to OpenRouter only when the user sends a message to Finny.
+
+
+## Private OCR learning backend
+
+The app includes a Vercel Function at `/api/learning-examples` and a Neon Postgres table defined in `db/schema.sql`.
+
+- Receipt images are never sent to the learning endpoint; OCR still runs in the browser.
+- A separate confirmation is required for each receipt. The prompt requires parent/guardian approval and permission to share the receipt.
+- The server removes common contact, address, loyalty and payment-number patterns, stores only the filtered OCR text and extracted fields, and labels each example `unreviewed`.
+- Examples are a review/evaluation queue, not automatic model training. A human review and a separately managed training/evaluation pipeline are still required before any example is used to train or tune a model.
+- A random owner token is kept on the device so the app can request deletion of that user's submitted example when its receipt is deleted. Clearing browser storage also removes the token, so keep a private backup if you need to manage those contributions later.
+- Do not submit receipts containing someone else's information unless you have permission. Do not upload sensitive receipts.
+
+### Backend setup required
+
+1. Install a Neon Postgres database through the Vercel Marketplace and connect it to this project.
+2. Ensure Vercel provides `DATABASE_URL` to Production, Preview and Development.
+3. Add `LEARNING_TOKEN_SECRET` as an encrypted Vercel environment variable (a random secret of at least 32 bytes). Never put it in frontend code or commit its value.
+4. Redeploy the project so the Function receives the new variables.
+
+Until Neon and the environment variables are connected, receipts remain local and the learning endpoint returns a setup-unavailable response. This repo does not silently collect receipt data.
