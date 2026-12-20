@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { Apple, Smartphone, Share, PlusSquare, MoreVertical, Download, X, ArrowDownToLine, CheckCircle2 } from 'lucide-react';
 
 function platformGuess(){
@@ -22,7 +22,6 @@ export default function InstallGuide({onClose}){
     {title:'You’re all set',body:'Confirm the install. Receipt Scanner will appear with your other apps.',icon:CheckCircle2,tag:'DONE'}
   ];
   const Current=steps[step].icon;
-  useEffect(()=>{const id=setInterval(()=>setStep(s=>(s+1)%steps.length),3200);return()=>clearInterval(id)},[platform]);
   return <div className="install-backdrop" role="dialog" aria-modal="true" aria-labelledby="install-title">
     <section className="install-modal">
       <button className="install-close" onClick={onClose} aria-label="Close install guide"><X size={19}/></button>
