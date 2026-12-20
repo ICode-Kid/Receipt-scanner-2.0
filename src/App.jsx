@@ -103,7 +103,7 @@ export default function App(){
         const clean=data.receipts.filter(r=>r&&typeof r==='object'&&typeof r.merchant==='string').slice(0,5000).map(r=>({
           id:typeof r.id==='string'&&r.id.length<=80?r.id:crypto.randomUUID(),
           merchant:r.merchant.trim().slice(0,100)||'Unknown store',
-          date:typeof r.date==='string'&&/^\\d{4}-\\d{2}-\\d{2}$/.test(r.date)?r.date:today(),
+          date:typeof r.date==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(r.date)?r.date:today(),
           category:categories.includes(r.category)?r.category:'Other',
           subtotal:safeNumber(r.subtotal),tax:safeNumber(r.tax),tip:safeNumber(r.tip),
           currency:typeof r.currency==='string'&&/^[A-Z]{3}$/.test(r.currency)?r.currency:'USD',
