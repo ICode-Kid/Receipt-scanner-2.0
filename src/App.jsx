@@ -102,7 +102,7 @@ export default function App(){
       setReceipts(prev=>[receipt,...prev]);
       setNotice(!parsed.totalDetected?'Receipt saved, but the total could not be read reliably. Try a sharper, straight-on photo.':(parsed.merchant==='Unknown store'?'Receipt saved. Store name was unclear; use store search.':'Receipt scanned: '+parsed.merchant+' · '+money(parsed.subtotal+parsed.tax)+'.'));setTab('receipts');
       // Optional, per-receipt contribution. Never send images; the server redacts OCR text again.
-      const contribute=window.confirm('OPTIONAL OCR IMPROVEMENT\n\nWould you like to contribute a privacy-filtered text example to help improve receipt reading? No receipt image is uploaded. The server removes common contact, address and payment-number patterns.\n\nOnly continue if a parent/guardian has approved this and you have permission to share this receipt. Examples are queued for review, not automatically used to train a model. Choose Cancel to keep this receipt only on your device.');
+      const contribute=window.confirm('OPTIONAL OCR IMPROVEMENT\n\nWould you like to contribute a privacy-filtered receipt summary to help improve OCR? The receipt image and product/item lines are NOT uploaded. Only a likely store heading and common totals/tax/discount lines, plus aggregate totals, are saved in private storage.\n\nContinue only if a parent/guardian has approved this and you have permission to share the receipt. Examples are queued for review, not automatically used to train a model. Choose Cancel to keep this receipt only on your device.');
       if(contribute){
         try{
           const tokenKey='receipt-scanner-learning-owner-v1';
@@ -114,7 +114,7 @@ export default function App(){
             setReceipts(prev=>prev.map(item=>item.id===receipt.id?{...item,learningExampleId:learningData.id}:item));
             setNotice('Receipt saved. A redacted OCR example was added to the private review queue.');
           }else if(learningResponse.status===503){
-            setNotice('Receipt saved on this device. The learning database is not connected yet.');
+            setNotice('Receipt saved on this device. Private learning storage is not connected yet.');
           }else{
             setNotice('Receipt saved on this device. The learning example could not be submitted.');
           }
