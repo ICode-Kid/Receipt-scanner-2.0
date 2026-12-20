@@ -2,7 +2,7 @@ import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 
 export default defineConfig({
-  base: 'https://cdn.jsdelivr.net/gh/ICode-Kid/Receipt-scanner-2.0@cdn/',
+  base: '/',
   plugins: [react()],
   build: {
     target: 'es2022',
