@@ -4,3 +4,7 @@ src/wasm/
 rust-core/target/
 .DS_Store
 *.log
+
+# Local environment files and secrets
+.env*
+!.env.example
