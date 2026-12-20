@@ -2,3 +2,40 @@
 .top-actions{display:flex;align-items:center;gap:8px}.import-button{display:inline-flex;align-items:center;gap:6px;color:#b8d3ff;font-size:13px;cursor:pointer}.import-button input{display:none}.category-row{padding:10px 0;border-top:1px solid #273148}.category-label{display:flex;justify-content:space-between;gap:10px;font-size:13px;margin-bottom:8px}.category-label span{color:#94a1b8}.track{height:8px;border-radius:20px;background:#27344b;overflow:hidden}.fill{height:100%;border-radius:20px;background:linear-gradient(90deg,#78aaff,#b4a0ff)}@media(max-width:620px){.top-actions{gap:5px}.top-actions .quiet,.import-button{font-size:11px}.category-label{font-size:12px}}
 
 .quick-actions{display:grid;grid-template-columns:1fr 1fr;gap:13px;margin:0 0 18px}.upload-card,.store-search-card{min-height:76px;display:flex;align-items:center;gap:13px;padding:15px 17px;border:1px solid #344766;border-radius:15px;background:#17243a;color:#a9caff;cursor:pointer}.upload-card input{display:none}.upload-card span{display:grid;gap:4px}.upload-card b{color:#edf4ff;font-size:14px}.upload-card small{font-size:11px;color:#9baac1}.store-search-card{cursor:text;background:#141c2d}.store-search-card input{flex:1;min-width:0;border:0;outline:0;background:transparent;color:#edf1fa}.store-search-card input::placeholder{color:#8795ad}.search-hint{font-size:10px;color:#8fa3c2;white-space:nowrap}.global-notice{margin:0 0 14px}.scan-panel{max-width:680px}.big-upload{display:flex;min-height:190px;flex-direction:column;align-items:center;justify-content:center;gap:12px;border:1px dashed #6685b4;border-radius:16px;background:#101a2b;color:#a9caff;cursor:pointer}.big-upload input{display:none}.big-upload b{color:#edf4ff}.big-upload small{color:#91a1bb}.external-search{display:inline-block;margin-top:14px}.spin{animation:spin 1s linear infinite}@keyframes spin{to{transform:rotate(360deg)}}@media(max-width:620px){.quick-actions{grid-template-columns:1fr}.upload-card,.store-search-card{min-height:66px}.search-hint{display:none}}
+
+/* First-run install guide */
+.install-backdrop{position:fixed;inset:0;z-index:1000;display:grid;place-items:center;padding:18px;background:#050914d9;backdrop-filter:blur(14px);animation:guideFade .25s ease}
+.install-modal{position:relative;width:min(100%,520px);max-height:min(92vh,850px);overflow:auto;padding:28px;border:1px solid #344766;border-radius:26px;background:linear-gradient(155deg,#1b2941,#111a2b 58%,#17172d);box-shadow:0 30px 100px #0009;animation:guideRise .4s cubic-bezier(.2,.8,.2,1)}
+.install-close{position:absolute;right:17px;top:17px;display:grid;place-items:center;width:36px;height:36px;border:1px solid #34435b;border-radius:50%;background:#ffffff0b;color:#dce8fb}
+.install-kicker{display:flex;align-items:center;gap:9px;color:#9fc4ff;font-size:10px;font-weight:850;letter-spacing:1.5px}
+.install-pulse{width:7px;height:7px;border-radius:50%;background:#80e3c1;box-shadow:0 0 0 5px #80e3c122}
+.install-modal>h2{margin:15px 0 6px;font-size:clamp(26px,6vw,34px);letter-spacing:-1.1px}
+.install-intro{margin:0;color:#aebbd0;font-size:13px}
+.platform-picker{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:20px 0 12px}
+.platform-picker button{display:flex;align-items:center;justify-content:center;gap:8px;padding:11px;border:1px solid #35445e;border-radius:12px;background:#111b2d;color:#b6c5dc;font-size:12px;font-weight:700}
+.platform-picker button.selected{border-color:#9bc4ff;background:#dceaff;color:#12223a;box-shadow:0 0 0 3px #9bc4ff19}
+.install-demo{height:188px;position:relative;display:grid;place-items:center;overflow:hidden;border:1px solid #2b3c59;border-radius:18px;background:radial-gradient(circle at 50% 60%,#38517a66,transparent 52%),#0e1727}
+.demo-phone{position:relative;z-index:2;width:94px;height:164px;padding:5px;border:2px solid #8294b2;border-radius:19px;background:#070d18;box-shadow:0 12px 28px #0008;animation:phoneBob 3s ease-in-out infinite}
+.demo-notch{position:absolute;z-index:3;top:7px;left:50%;width:31px;height:8px;transform:translateX(-50%);border-radius:0 0 8px 8px;background:#070d18}
+.demo-screen{height:100%;display:flex;align-items:center;flex-direction:column;padding:22px 7px 7px;border-radius:13px;background:linear-gradient(160deg,#e5efff,#c6d9fa);color:#142746}
+.demo-app-icon{display:grid;place-items:center;width:34px;height:34px;margin-bottom:5px;border-radius:11px;background:linear-gradient(135deg,#254b7c,#7962b8);color:white;font-size:20px;font-weight:900;box-shadow:0 4px 12px #263b6855}
+.demo-screen>b{font-size:7px}.demo-screen>small{margin-top:3px;font-size:5px;color:#536783}
+.demo-screen-card{display:grid;gap:4px;width:100%;margin-top:11px;padding:7px;border-radius:6px;background:#fff9}
+.demo-screen-card span{height:4px;border-radius:5px;background:#829dc5}.demo-screen-card span:nth-child(2){width:70%}.demo-screen-card span:nth-child(3){width:45%}
+.demo-dock{display:flex;justify-content:space-around;width:100%;margin-top:auto;padding:6px 2px;border-radius:8px;background:#9eb8df}
+.demo-dock i{width:9px;height:9px;border-radius:3px;background:#4b6795}
+.demo-float,.demo-arrow{position:absolute;z-index:3;display:grid;place-items:center;width:48px;height:48px;border:1px solid #a8caff66;border-radius:15px;background:#223a5b;color:#c8ddff;box-shadow:0 8px 24px #0005}
+.demo-float{right:calc(50% - 105px);top:35px;animation:floatIcon 2.4s ease-in-out infinite}
+.demo-arrow{left:calc(50% - 112px);bottom:31px;width:39px;height:39px;border-radius:13px;color:#8be0c1;animation:arrowNudge 1.5s ease-in-out infinite}
+.demo-orbit{position:absolute;width:180px;height:180px;border:1px solid #91b9f52a;border-radius:50%;animation:orbitSpin 15s linear infinite}.orbit-two{width:225px;height:225px;border-style:dashed;animation-direction:reverse}
+.install-step{padding:16px 2px 0}.step-count{color:#8ca6c9;font-size:9px;font-weight:850;letter-spacing:1.5px}
+.step-heading{display:flex;align-items:flex-start;gap:11px;margin-top:9px}.step-icon{display:grid;place-items:center;flex:0 0 37px;height:37px;border:1px solid #52709a;border-radius:11px;background:#263b5b;color:#bcd7ff}
+.step-heading h3{margin:0 0 4px;font-size:15px}.step-heading p{margin:0;color:#aab9ce;font-size:12px;line-height:1.5}
+.step-dots{display:flex;gap:6px;margin:14px 0 0 48px}.step-dots button{width:7px;height:7px;padding:0;border:0;border-radius:10px;background:#40516c;transition:width .25s,background .25s}.step-dots button.on{width:23px;background:#a6caff}
+.install-tip{margin:14px 0 0;padding:10px 12px;border-radius:10px;background:#ffffff08;color:#93a6c3;font-size:10px;line-height:1.5}
+.install-done{display:flex;justify-content:center;align-items:center;gap:10px;width:100%;margin-top:13px;padding:13px;border:0;border-radius:12px;background:linear-gradient(100deg,#a9ceff,#bcb0ff);color:#14233b;font-size:13px;font-weight:850}
+.install-done span{font-size:17px}
+.install-help{padding:8px 10px;border:1px solid #354766;border-radius:9px;font-size:12px}
+@keyframes guideFade{from{opacity:0}to{opacity:1}}@keyframes guideRise{from{opacity:0;transform:translateY(18px) scale(.98)}to{opacity:1;transform:none}}@keyframes phoneBob{0%,100%{transform:translateY(2px) rotate(-2deg)}50%{transform:translateY(-5px) rotate(2deg)}}@keyframes floatIcon{0%,100%{transform:translateY(0) rotate(-8deg)}50%{transform:translateY(-9px) rotate(8deg)}}@keyframes arrowNudge{0%,100%{transform:translateY(0)}50%{transform:translateY(7px)}}@keyframes orbitSpin{to{transform:rotate(360deg)}}
+@media(max-width:520px){.install-modal{padding:22px 18px;border-radius:22px}.install-demo{height:170px}.install-kicker{font-size:9px}.install-modal>h2{padding-right:24px}}
+@media(prefers-reduced-motion:reduce){.install-backdrop,.install-modal,.demo-phone,.demo-float,.demo-arrow,.demo-orbit{animation:none!important;transition:none!important}}
