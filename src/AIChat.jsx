@@ -107,7 +107,7 @@ export default function AIChat({ receipts = [], onClose }) {
       <header className="ai-header"><div className="ai-avatar"><Bot size={21}/></div><div className="ai-heading"><b>Finny</b><small>Your receipt & planning assistant</small></div>
         <button className="ai-clear" title="Clear chat" onClick={()=>{setMessages([{role:'assistant',content:'Chat cleared. What would you like to work on?'}]);setError('')}}><Trash2 size={16}/></button>
         <button className="ai-close" onClick={onClose} aria-label="Close"><X size={19}/></button></header>
-      <div className="ai-context"><Sparkles size={14}/> Using {receipts.length} saved {receipts.length===1?'receipt':'receipts'} from this device</div>
+      <div className="ai-context"><Sparkles size={14}/> Receipt summaries are shared with Finny when you send a message · {receipts.length} saved {receipts.length===1?'receipt':'receipts'}</div>
       <div className="ai-messages">{messages.map((m,i)=><div className={'ai-message '+m.role} key={i}><div className="ai-message-icon">{m.role==='assistant'?<Bot size={15}/>: 'You'}</div><div className="ai-message-content"><div className="ai-bubble">{m.content}</div>{m.canvas&&<FinnyCanvas canvas={m.canvas} onSubmit={submitCanvas} disabled={busy}/>}</div></div>)}
         {busy&&<div className="ai-message assistant"><div className="ai-message-icon"><Bot size={15}/></div><div className="ai-bubble ai-thinking"><LoaderCircle size={15}/> Finny is thinking…</div></div>}<div ref={endRef}/></div>
       {messages.length===1&&!busy&&<div className="ai-suggestions">{suggestions.map(s=><button key={s} onClick={()=>send(s)}>{s}</button>)}</div>}
