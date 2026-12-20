@@ -97,3 +97,5 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid #b9d6
 @keyframes stepPop{from{opacity:0;transform:translateY(9px)}to{opacity:1;transform:none}}
 @media(max-width:620px){.top{margin:0 -13px;padding:11px 13px}.hero{box-shadow:0 15px 35px #02071366}.hero-mark{animation-duration:5s}}
 @media(prefers-reduced-motion:reduce){.hero:before,.hero-mark,.panel,.tabs button,.upload-card,.store-search-card,.demo-phone,.demo-app-icon,.demo-float,.demo-arrow,.install-step,.install-modal{animation:none!important;transition:none!important}}
+
+@keyframes arrowNudge{0%,100%{transform:translateY(0);opacity:.85}50%{transform:translateY(7px);opacity:1}}
