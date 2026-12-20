@@ -6,7 +6,7 @@ import AIChat from './AIChat.jsx';
 
 const KEY = 'receipt-scanner-react-v3';
 const money = (n, currency='USD') => new Intl.NumberFormat(undefined,{style:'currency',currency}).format(Number(n)||0);
-const today = () => new Date().toISOString().slice(0,10);
+const today = () => { const d=new Date(); return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0'); };
 function parseReceiptText(raw) {
   const lines = raw.split(/\r?\n/).map(x=>x.trim()).filter(Boolean);
   const amount = text => {
@@ -78,8 +78,8 @@ export default function App(){
     try{
       const {createWorker}=await import('tesseract.js');
       const worker=await createWorker('eng');
-      const result=await worker.recognize(file);
-      await worker.terminate();
+      let result;
+      try { result=await worker.recognize(file); } finally { await worker.terminate(); }
       const rawText=String(result.data.text||'');
       let parsed=parseReceiptText(rawText);
       // Receipt OCR stays on this device. Finny receives only the receipt summary if the user opens chat and sends a message.
@@ -90,7 +90,33 @@ export default function App(){
     finally{setScanning(false);e.target.value=''}
   }
   function exportJson(){const blob=new Blob([JSON.stringify({format:'receipt-scanner-backup-v1',exportedAt:new Date().toISOString(),receipts},null,2)],{type:'application/json'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='receipt-scanner-backup.json';a.click();URL.revokeObjectURL(a.href)}
-  function importJson(e){const file=e.target.files?.[0];if(!file)return;const reader=new FileReader();reader.onload=()=>{try{const data=JSON.parse(String(reader.result));if(!Array.isArray(data.receipts))throw new Error();setReceipts(data.receipts.filter(r=>r&&typeof r.merchant==='string'));setNotice('Backup restored.')}catch{setNotice('That file is not a valid Receipt Scanner backup.')}e.target.value=''};reader.readAsText(file)}
+  function importJson(e){
+    const file=e.target.files?.[0];if(!file)return;
+    if(file.size>5*1024*1024){setNotice('Backup files must be smaller than 5 MB.');e.target.value='';return}
+    const reader=new FileReader();
+    reader.onload=()=>{
+      try{
+        const data=JSON.parse(String(reader.result));
+        if(!Array.isArray(data.receipts))throw new Error('Invalid backup');
+        const categories=['Groceries','Fuel','Dining','Health','Home','Shopping','Travel','Utilities','Other'];
+        const safeNumber=value=>Number.isFinite(Number(value))?Math.max(0,Math.min(1000000,Number(value))):0;
+        const clean=data.receipts.filter(r=>r&&typeof r==='object'&&typeof r.merchant==='string').slice(0,5000).map(r=>({
+          id:typeof r.id==='string'&&r.id.length<=80?r.id:crypto.randomUUID(),
+          merchant:r.merchant.trim().slice(0,100)||'Unknown store',
+          date:typeof r.date==='string'&&/^\\d{4}-\\d{2}-\\d{2}$/.test(r.date)?r.date:today(),
+          category:categories.includes(r.category)?r.category:'Other',
+          subtotal:safeNumber(r.subtotal),tax:safeNumber(r.tax),tip:safeNumber(r.tip),
+          currency:typeof r.currency==='string'&&/^[A-Z]{3}$/.test(r.currency)?r.currency:'USD',
+          createdAt:typeof r.createdAt==='string'?r.createdAt:new Date().toISOString(),
+          imageName:typeof r.imageName==='string'?r.imageName.slice(0,160):'',
+          confidence:Number.isFinite(Number(r.confidence))?Math.max(0,Math.min(100,Number(r.confidence))):undefined
+        }));
+        setReceipts(clean);setNotice('Backup restored. '+clean.length+' receipts imported.');
+      }catch{setNotice('That file is not a valid Receipt Scanner backup.')}
+      e.target.value='';
+    };
+    reader.readAsText(file);
+  }
   function exportCsv(){const rows=[['Merchant','Date','Category','Total','Currency'],...receipts.map(r=>[r.merchant,r.date,r.category,totalOf(r),r.currency])];const csv=rows.map(row=>row.map(v=>'"'+String(v??'').replaceAll('"','""')+'"').join(',')).join('\n');const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download='receipts.csv';a.click();URL.revokeObjectURL(a.href)}
   const nav=[['overview','Overview',Activity],['receipts','Receipts',ReceiptText],['budgets','Budgets',ChartNoAxesCombined],['recurring','Recurring',Repeat],['goals','Goals',Target],['markets','Watchlist',Bookmark],['cards','Cards',Wallet],['stores','Stores',MapPin],['add','Scan',Upload]];
   return <div className="shell">{showInstallGuide&&<InstallGuide onClose={()=>{setShowInstallGuide(false);try{localStorage.setItem('receipt-scanner-install-guide-seen','1')}catch{}}}/>}<header className="top"><div className="brand"><div className="brand-icon"><img src="/app-icon.svg" alt="Receipt Scanner logo" /></div><div><b>Receipt Scanner</b><small>Automatic receipt organizer</small></div></div><div className="top-actions"><button className="quiet install-help" onClick={()=>setShowInstallGuide(true)}>Install app</button><button className="quiet" onClick={exportCsv}><Download size={17}/> CSV</button><button className="quiet" onClick={exportJson}><FileJson size={17}/> Backup</button><label className="import-button"><Upload size={16}/> Restore<input type="file" accept="application/json,.json" onChange={importJson}/></label></div></header>
