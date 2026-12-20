@@ -63,7 +63,41 @@ export default function App(){
       const worker=await createWorker('eng');
       const result=await worker.recognize(file);
       await worker.terminate();
-      const parsed=parseReceiptText(result.data.text||'');
+      const rawText=String(result.data.text||'');
+      let parsed=parseReceiptText(rawText);
+      // Let Finny interpret the OCR text into receipt fields; keep local OCR fallback if AI is not configured.
+      try {
+        const aiResponse=await fetch('/api/finance-chat',{
+          method:'POST',
+          headers:{'Content-Type':'application/json'},
+          body:JSON.stringify({task:'receipt-extract',ocrText:rawText.slice(0,16000)})
+        });
+        if(aiResponse.ok){
+          const aiData=await aiResponse.json();
+          if(aiData.receipt && typeof aiData.receipt==='object'){
+            const x=aiData.receipt;
+            const numeric=v=>Number.isFinite(Number(v))&&v!==null?Number(v):0;
+            parsed={
+              ...parsed,
+              merchant:typeof x.merchant==='string'&&x.merchant.trim()?x.merchant.trim():parsed.merchant,
+              date:typeof x.date==='string'&&/^\\d{4}-\\d{2}-\\d{2}$/.test(x.date)?x.date:parsed.date,
+              category:['Groceries','Fuel','Dining','Health','Home','Shopping','Travel','Utilities','Other'].includes(x.category)?x.category:parsed.category,
+              subtotal:numeric(x.subtotal),
+              tax:numeric(x.tax),
+              tip:numeric(x.tip),
+              currency:typeof x.currency==='string'&&/^[A-Z]{3}$/.test(x.currency)?x.currency:parsed.currency,
+              totalDetected:x.total!==null&&Number.isFinite(Number(x.total))&&Number(x.total)>=0,
+              aiItems:Array.isArray(x.items)?x.items.slice(0,100).map(item=>({name:String(item.name||'Item').slice(0,100),quantity:numeric(item.quantity)||1,price:numeric(item.price)})):[],
+              aiNotes:Array.isArray(x.notes)?x.notes.slice(0,5).map(v=>String(v).slice(0,180)):[]
+            };
+            if(parsed.totalDetected){
+              const sum=parsed.subtotal+parsed.tax+parsed.tip;
+              if(Math.abs(sum-Number(x.total))>0.02) parsed.subtotal=Math.max(0,Number(x.total)-parsed.tax-parsed.tip);
+              parsed.aiTotal=Number(x.total);
+            }
+          }
+        }
+      } catch { /* Local OCR parsing remains available when AI is offline or unconfigured. */ }
       const receipt={...parsed,id:crypto.randomUUID(),createdAt:new Date().toISOString(),imageName:file.name,confidence:Math.round(result.data.confidence||0)};
       setReceipts(prev=>[receipt,...prev]);setNotice(!parsed.totalDetected?'Receipt saved, but the total could not be read reliably. Try a sharper, straight-on photo.':(parsed.merchant==='Unknown store'?'Receipt saved. Store name was unclear; use store search.':'Receipt scanned: '+parsed.merchant+' · '+money(parsed.subtotal+parsed.tax)+'.'));setTab('receipts');
     }catch(err){setNotice('Could not read that image. Try a clearer, well-lit receipt photo.')}
