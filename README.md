@@ -18,6 +18,7 @@ A React + JavaScript receipt organizer with a Rust/WebAssembly calculation core.
 - React 19 + Vite.
 - JavaScript browser logic and Tesseract.js OCR.
 - Rust compiled to WebAssembly using wasm-pack.
+- Finny AI chat powered by OpenRouter through a server-side Vercel Function.
 - GitHub Actions publishes compiled assets to the `cdn` branch.
 - jsDelivr serves compiled JavaScript, CSS and WebAssembly.
 - GitHub Pages serves the HTML launcher; jsDelivr is an asset CDN and does not serve HTML as a runnable website.
@@ -36,3 +37,14 @@ The `cdn-build.yml` workflow builds and publishes `dist/` to the `cdn` branch. T
 
 ## Accuracy and privacy
 OCR runs in the browser, and receipt data is stored in that browser's local storage. OCR can misread totals, dates or merchants; the app flags missing totals and should not be treated as a financial record without checking the original receipt. The current implementation does not provide cloud synchronization, server-side AI recognition, or guaranteed full legacy feature parity.
+
+
+## Finny AI setup
+Finny can answer questions about saved receipt summaries (merchant, date, category and calculated total). It does not connect to bank accounts or verify transactions, and repeated store visits are not proof of a subscription.
+
+Configure these environment variables in the Vercel project settings:
+- `OPENROUTER_API_KEY` — a newly created, private OpenRouter API key. Never commit this value or expose it in client-side code.
+- `OPENROUTER_MODEL` — optional; defaults to `openrouter/auto`.
+- `APP_URL` — optional public deployment URL for provider attribution.
+
+The chat endpoint is `/api/finance-chat`. It returns a setup message until the server-side key is configured. Receipt summaries are sent to OpenRouter only when the user sends a message to Finny.
