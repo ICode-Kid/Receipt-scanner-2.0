@@ -32,7 +32,7 @@ export default function InstallGuide({onClose}){
         <button className={ios?'selected':''} onClick={()=>{setPlatform('ios');setStep(0)}}><Apple size={17}/> iPhone / iPad</button>
         <button className={!ios?'selected':''} onClick={()=>{setPlatform('android');setStep(0)}}><Smartphone size={17}/> Android</button>
       </div>
-      <div className="install-demo">
+      <div className={"install-demo install-stage-"+step} key={platform+"-"+step}>
         <div className="demo-orbit orbit-one"/><div className="demo-orbit orbit-two"/>
         <div className="demo-phone"><div className="demo-notch"/><div className="demo-screen">
           <div className="demo-app-icon"><span>R</span></div><b>Receipt Scanner</b><small>Scan · Organize · Find</small>
@@ -42,7 +42,7 @@ export default function InstallGuide({onClose}){
         <div className="demo-float"><Current size={24}/></div>
         <div className="demo-arrow"><ArrowDownToLine size={20}/></div>
       </div>
-      <div className="install-step"><div className="step-count">STEP {step+1} / 3</div><div className="step-heading"><span className="step-icon"><Current size={19}/></span><div><h3>{steps[step].title}</h3><p>{steps[step].body}</p></div></div>
+      <div className="install-step" key={platform+"-step-"+step}><div className="step-count">STEP {step+1} / 3</div><div className="step-heading"><span className="step-icon"><Current size={19}/></span><div><h3>{steps[step].title}</h3><p>{steps[step].body}</p></div></div>
         <div className="step-dots">{steps.map((s,i)=><button key={s.tag} aria-label={'Show step '+(i+1)} className={i===step?'on':''} onClick={()=>setStep(i)}/>)}</div>
       </div>
       <p className="install-tip">{ios?'Tip: use Safari for the most reliable iPhone/iPad install.':'Tip: if “Install app” isn’t shown, try “Add to Home screen”.'}</p>
