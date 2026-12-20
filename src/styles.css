@@ -107,3 +107,54 @@ button:focus-visible,a:focus-visible,input:focus-visible{outline:2px solid #b9d6
 .hero-scene-wrap{width:clamp(150px,20vw,220px);height:clamp(150px,20vw,220px);padding:0;overflow:hidden;border-radius:30px;background:radial-gradient(circle at 50% 55%,#6b91d944,transparent 65%),#ffffff08;}
 .hero-scene-canvas{display:block;width:100%;height:100%;touch-action:pan-y;}
 @media(max-width:620px){.hero-scene-wrap{width:104px;height:104px;border-radius:24px;flex:0 0 104px}}
+
+
+/* Flow-inspired fintech dashboard redesign */
+.shell{max-width:1180px;padding-top:18px}
+.top{border-radius:0 0 18px 18px}
+main{padding-left:78px}
+.dashboard-rail{position:fixed;left:max(18px,calc((100vw - 1180px)/2 + 20px));top:142px;z-index:25;display:flex;flex-direction:column;gap:12px;width:54px;margin:0;padding:10px 7px;border:1px solid #ffffff10;border-radius:18px;background:#111a2bd9;backdrop-filter:blur(18px);box-shadow:0 18px 48px #0005}
+.dashboard-rail button{justify-content:center;width:40px;height:42px;padding:0;border:1px solid transparent;border-radius:13px;background:transparent;color:#91a3c1}
+.dashboard-rail button.active{background:linear-gradient(145deg,#e5efff,#a9c9f6);color:#142642;box-shadow:0 6px 18px #a9c9f633}
+.dashboard-welcome{display:flex;align-items:end;justify-content:space-between;gap:16px;margin:34px 0 20px}
+.dashboard-welcome h1{margin:8px 0 5px;font-size:clamp(32px,4vw,44px);letter-spacing:-1.8px}
+.dashboard-welcome p{margin:0;font-size:13px}
+.dashboard-add{border-radius:12px;padding:12px 16px;box-shadow:0 8px 25px #8ebaff26}
+.dashboard-top-grid{display:grid;grid-template-columns:1.03fr 1fr;gap:16px;align-items:stretch}
+.dashboard-top-grid>.panel,.dashboard-bottom-grid>.panel{margin:0;min-width:0}
+.balance-panel{position:relative;overflow:hidden;min-height:330px;padding:23px;background:radial-gradient(ellipse at 100% 0%,#5966b833,transparent 48%),linear-gradient(145deg,#17243a,#111a2b 72%);border-color:#8caeea20}
+.balance-panel:after{content:"";position:absolute;right:-80px;top:-115px;width:270px;height:270px;border:1px solid #a9caff16;border-radius:50%;box-shadow:0 0 0 28px #a9caff08,0 0 0 58px #a9caff05;pointer-events:none}
+.balance-panel .section-head{position:relative;z-index:1;color:#b7c7df;font-size:12px}
+.live-dot{font-size:10px;color:#9edfc7}
+.balance-number{display:block;margin:20px 0 4px;font-size:clamp(35px,4vw,48px);letter-spacing:-2px;background:linear-gradient(100deg,#fff,#b5d1ff 70%,#c6b6ff);background-clip:text;-webkit-background-clip:text;color:transparent}
+.balance-panel>small{color:#8e9fbb;font-size:12px}
+.balance-bottom{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:22px 0 18px;padding-top:15px;border-top:1px solid #ffffff12}
+.balance-bottom div{display:grid;gap:6px}
+.balance-bottom span{font-size:10px;color:#8495b0}
+.balance-bottom b{font-size:17px;color:#e6efff}
+.ai-promo{position:relative;z-index:1;display:flex;align-items:center;gap:12px;min-height:77px;padding:11px 13px;border:1px solid #91aaff2b;border-radius:15px;background:linear-gradient(110deg,#263b70,#292a59 68%,#39315f);cursor:pointer;overflow:hidden}
+.ai-promo>div:nth-child(2){display:grid;gap:5px;min-width:0}
+.ai-promo b{font-size:13px;color:#f2f5ff}
+.ai-promo small{font-size:11px;line-height:1.4;color:#b9c8e5}
+.ai-promo-art{width:58px;height:58px;flex:0 0 58px;border-radius:12px;overflow:hidden;background:#ffffff0b}
+.ai-promo-arrow{margin-left:auto;color:#c5d5ff;font-size:20px}
+.trend-panel{padding:23px;background:radial-gradient(ellipse at 100% 0%,#3d477b25,transparent 45%),linear-gradient(145deg,#18243a,#111a2b)}
+.trend-panel .section-head{align-items:start}
+.trend-panel h2{margin:0 0 5px;font-size:18px}
+.trend-panel .muted{font-size:11px}
+.chart-chip{padding:6px 9px;border:1px solid #ffffff12;border-radius:20px;color:#a9c5f4;font-size:9px;letter-spacing:.8px}
+.trend-total{margin:23px 0 12px;font-size:29px;font-weight:750;letter-spacing:-1px;color:#edf4ff}
+.monthly-chart{height:170px;display:grid;grid-template-columns:repeat(6,1fr);align-items:end;gap:12px;padding:12px 4px 0;border-top:1px dashed #ffffff10;background:repeating-linear-gradient(to bottom,transparent 0,transparent 41px,#ffffff08 42px)}
+.month-col{height:100%;display:flex;flex-direction:column;justify-content:end;align-items:center;gap:9px;color:#8393ae;font-size:11px}
+.month-bar-track{display:flex;align-items:end;justify-content:center;width:100%;height:132px}
+.month-bar{width:min(26px,70%);min-height:3px;border-radius:8px 8px 3px 3px;background:linear-gradient(180deg,#c0b2ff,#79aef2 75%,#527fc2);box-shadow:0 0 18px #8daaff35;transition:height .5s ease}
+.dashboard-bottom-grid{display:grid;grid-template-columns:1.15fr .85fr;gap:16px;margin-top:16px}
+.transaction-panel,.category-panel{padding:22px}
+.transaction-panel h2,.category-panel h2{font-size:17px}
+.transaction-panel .receipt-row{padding:13px 0}
+.category-panel .category-row:first-of-type{border-top:0}
+.category-panel .category-label{font-size:12px}
+.category-panel .track{height:6px}
+.ai-promo-art .hero-scene-wrap{width:58px;height:58px;border-radius:12px}
+@media(max-width:760px){.shell{padding:12px 13px 28px}main{padding-left:0}.dashboard-rail{position:static;width:100%;flex-direction:row;justify-content:space-around;margin:10px 0 16px;padding:6px;border-radius:14px}.dashboard-rail button{flex:1;width:auto;height:42px}.dashboard-top-grid,.dashboard-bottom-grid{grid-template-columns:1fr}.dashboard-welcome{margin:22px 0 16px}.balance-panel{min-height:0}.trend-panel{min-height:290px}.top{margin:0 -13px;padding:11px 13px}.top-actions{flex-wrap:wrap;justify-content:flex-end}.brand small{font-size:10px}}
+@media(max-width:420px){.top-actions .quiet:not(.install-help){display:none}.dashboard-welcome h1{font-size:34px}.dashboard-add{padding:10px 12px;font-size:12px}.balance-bottom{gap:5px}.balance-bottom b{font-size:15px}.ai-promo small{font-size:10px}}
