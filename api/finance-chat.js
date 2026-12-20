@@ -29,7 +29,7 @@ export default async function handler(req, res) {
       const raw = data?.choices?.[0]?.message?.content;
       if (typeof raw !== 'string') return res.status(502).json({ error: 'AI returned no receipt data.' });
       try {
-        const cleaned = raw.trim().replace(/^\\x60{3}(?:json)?\\s*/i, '').replace(/\\s*\\x60{3}$/i, '');
+        const cleaned = raw.trim().replace(/^```(?:json)?\\s*/i, '').replace(/\\s*```$/i, '');
         const receipt = JSON.parse(cleaned);
         return res.status(200).json({ receipt });
       } catch {
