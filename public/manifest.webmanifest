@@ -1,8 +1,8 @@
 {
   "id": "/",
-  "name": "Receipt Scanner",
-  "short_name": "Receipts",
-  "description": "Scan receipts, organize spending, and find stores.",
+  "name": "Receipt Scanner Finance",
+  "short_name": "RS Finance",
+  "description": "A premium personal finance companion for receipt scanning, spending insights, budgets and savings goals.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
@@ -14,7 +14,7 @@
       "src": "/app-icon.svg",
       "sizes": "any",
       "type": "image/svg+xml",
-      "purpose": "any maskable"
+      "purpose": "any"
     }
   ]
 }
