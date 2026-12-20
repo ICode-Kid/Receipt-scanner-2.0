@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Activity, Download, FileJson, MapPin, ReceiptText, Search, Store, Trash2, Upload, Wallet, LoaderCircle } from 'lucide-react';
 import InstallGuide from './InstallGuide.jsx';
+import AIChat from './AIChat.jsx';
 
 const KEY = 'receipt-scanner-react-v3';
 const money = (n, currency='USD') => new Intl.NumberFormat(undefined,{style:'currency',currency}).format(Number(n)||0);
@@ -36,6 +37,7 @@ function parseReceiptText(raw) {
 export default function App(){
   const [receipts,setReceipts] = useState(()=>{try{return JSON.parse(localStorage.getItem(KEY))||[]}catch{return[]}});
   const [tab,setTab] = useState('overview');
+  const [showAI,setShowAI] = useState(false);
   const [query,setQuery] = useState('');
   const [storeQuery,setStoreQuery] = useState('');
   const [wasm,setWasm] = useState(null);
